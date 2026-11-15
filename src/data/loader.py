@@ -320,6 +320,8 @@ def _fix_cicids2017_labels(df: pd.DataFrame) -> pd.DataFrame:
     Quirks addressed:
     - Leading/trailing whitespace in label values (e.g. ``" BENIGN "``)
     - Unicode en-dash / em-dash (vs ASCII hyphen) in web-attack labels
+    - UTF-8 replacement-character separators in the distributed MachineLearningCSV
+      labels, mapped to the existing ASCII-hyphen spellings in ``label_map.yaml``
     - Inconsistent casing (all upper-cased after normalisation)
     - Embedded newlines in some files (e.g. ``"Web Attack \\r\\n Brute Force"``)
 
@@ -339,6 +341,11 @@ def _fix_cicids2017_labels(df: pd.DataFrame) -> pd.DataFrame:
     # Normalise em-dash / en-dash to ASCII hyphen " - ".
     series = series.str.replace("\u2013", "-", regex=False)  # en-dash
     series = series.str.replace("\u2014", "-", regex=False)  # em-dash
+    # The downloaded CICIDS2017 MachineLearningCSV archive contains U+FFFD in
+    # three web-attack label separators. The suffixes match the existing
+    # WEB ATTACK - ... entries in configs/label_map.yaml; normalize only this
+    # observed separator corruption, not arbitrary unknown labels.
+    series = series.str.replace("\ufffd", "-", regex=False)
     # Upper-case for uniform comparison.
     series = series.str.upper()
     # Collapse multiple spaces that may have appeared after dash replacement.

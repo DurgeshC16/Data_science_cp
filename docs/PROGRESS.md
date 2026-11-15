@@ -946,3 +946,158 @@ Using the 60 currently unreviewed query rows and the real ATT&CK v20.0 index:
   held-out data and obey `eval.sample_cap` for LLM calls.
 - Per the user's instruction to run the project after the phases are complete,
   the 10,000-flow mock and 200-flow real-model runs also remain deferred.
+
+### Benchmark continuation note (2026-10-20)
+
+- The first background benchmark process ended during the environment restart
+  before it wrote `reports/tier1_benchmark.json`; only the first partial
+  `cicids2017_binary_random_forest_seed42.joblib` artifact remained. It was not
+  treated as a completed run or reported as a result.
+- Restarted the configured `make tier1-benchmark DATASET=cicids2017` target. It
+  is currently running; no benchmark metrics are measured until its report is
+  written successfully. Do not start calibration/gate or use the partial model
+  before then.
+
+---
+
+## CICIDS2017 download, full EDA, and preprocessing (2026-10-20)
+
+### Source and loader correction
+
+- User extracted the official CICIDS2017 `MachineLearningCSV.zip` contents under
+  `data/raw/MachineLearningCVE/`. Its companion `MachineLearningCSV.md5` reports
+  `4f83860afbf29cac8163854095bf6cf7`; the downloaded archive's computed MD5
+  matched. A directory junction at `data/raw/cicids2017/` exposes the eight CSVs
+  at the loader's configured dataset path without copying them.
+- The raw web-attack labels contained the literal UTF-8 replacement character
+  (`U+FFFD`) in place of the delimiter. Added a narrow label normalization to
+  replace that observed separator with the existing ASCII hyphen spelling, plus
+  a regression test. This maps the three affected labels to their already
+  existing `WebAttack` entries; unknown labels still fail closed.
+- `make load-cicids2017 DEV_SAMPLE=10000` completed after the normalization and
+  saved the seeded sample. The earlier first attempt saved the parquet but then
+  exited while printing the unnormalized replacement character to the Windows
+  code page; no sampled statistics from that failed command were used.
+- `make eda-cicids2017 DEV_SAMPLE=10000` completed as a smoke check. It is not
+  used to select zero-day classes.
+
+### Full-data measurements
+
+- `make eda-cicids2017` completed on all **2,830,743 rows and 79 columns**. The
+  full report and figures are in `reports/eda_cicids2017.md` and
+  `reports/figures/`.
+- Measured raw counts relevant to rare attack classes include `HEARTBLEED` 11,
+  `WEB ATTACK - SQL INJECTION` 21, and `INFILTRATION` 36
+  (`reports/eda_cicids2017.md`). After label unification and structural cleanup,
+  measured rarest unified attack-class counts were `Other` 11 and
+  `Infiltration` 36.
+- Set `preprocess.zeroday_classes` to `[Other, Infiltration]` in config, based on
+  those measured unified-class counts. The raw SQL Injection label maps to the
+  shared `WebAttack` unified class, so it was not selected as a separate raw
+  label holdout.
+- `make preprocess-cicids2017` completed: 2,830,743 input rows; 308,381 exact
+  duplicates removed; 8 constant columns dropped; 2,522,362 rows after
+  structural cleaning; 47 zero-day rows held out; 70 features retained. The
+  resulting train/validation/calibration/test split sizes are 1,513,389 /
+  252,231 / 252,232 / 504,463, respectively. Artifacts are under
+  `data/processed/` and `models/`; split summary is in `reports/split_summary.*`.
+- `python -m pytest tests/test_loader.py -q` -> **41 passed** after the label
+  normalization; `make lint` -> all checks passed.
+
+### In progress / next step
+
+- The full configured `make tier1-benchmark DATASET=cicids2017` is running. No
+  benchmark results are recorded until it completes. Calibration and gate
+  fitting must follow the completed benchmark; no model or thresholds have been
+  selected or changed manually.
+
+---
+
+## Cascade run attempt (2026-10-20) — BLOCKED
+
+- User requested an end-to-end project run. Rechecked `data/raw/`,
+  `data/processed/`, `models/tier1/`, reports, and Ollama. Raw and processed
+  directories contain only `.gitkeep`; the Tier-1 benchmark/model/preprocessor,
+  calibration and gate reports are absent; Ollama is not responding at
+  `localhost:11434`.
+- Attempted `make run-cascade INPUT=flows.csv DATASET=cicids2017 GATE_PROFILE=p10
+  OUT=out.jsonl`; it stopped with `input CSV does not exist: flows.csv` (exit 2).
+  No output JSONL or run stats were created.
+- To run, provide CICIDS2017 MachineLearningCVE CSVs in
+  `data/raw/cicids2017/`, execute the load/EDA/preprocess/benchmark/calibrate/gate
+  targets, configure/start Ollama with a local model, and provide a flow CSV at
+  `flows.csv` (or pass the actual path). See the earlier data-download entry for
+  the official UNB source and expected files.
+
+---
+
+## Project review and documentation pass (2026-11-14)
+
+### Done
+
+- Reviewed the whole repository (code, configs, tests, reports, on-disk data
+  and model artifacts) to establish the current state.
+- Added plain-language documentation under `docs/`: `README.md` (index) and
+  `01_project_overview.md` … `15_glossary.md` covering architecture, setup,
+  data pipeline, Tier 1, calibration/gate, SHAP and ATT&CK mapping, knowledge
+  base/retrieval, Tier 2, cascade/CLI/demo, configuration reference, testing,
+  experiments E1–E7, status/roadmap and a glossary. Every number cited there is
+  copied from an existing report or this log, with its source named.
+- Rewrote the top-level `README.md` in a standard structure (overview,
+  features, status, structure, prerequisites, installation, data, end-to-end
+  run, CLI/demo, output format, configuration, testing, docs, roadmap, rules,
+  acknowledgements, license).
+- No code, config or data was changed in this pass.
+
+### Current state observed
+
+- CICIDS2017 is present locally; full load/EDA/preprocess results exist (see
+  the 2026-10-20 entry). The later "Cascade run attempt (2026-10-20)" entry's
+  statement that raw/processed directories are empty no longer reflects the
+  disk: `data/raw/`, `data/interim/` and `data/processed/` are populated.
+- The Tier-1 benchmark started on 2026-10-20 is **not running** and did not
+  finish: only `models/tier1/cicids2017_binary_random_forest_seed42.joblib` and
+  `reports/figures/tier1_confusion_binary_random_forest.png` exist;
+  `reports/tier1_benchmark.json` is absent. Tier-1, calibration and gate
+  metrics remain **not measured**.
+- Ollama at `http://localhost:11434` was not reachable.
+- The 2026-10-20 real-data changes (`configs/config.yaml`,
+  `src/data/loader.py`, `tests/test_loader.py`, this log,
+  `reports/eda_cicids2017.md`, `reports/split_summary.*`) are still uncommitted.
+
+### Issues found (verified by reading code/artifacts; not fixed)
+
+1. `src/data/loader.py` drops the duplicated Fwd Header Length column under
+   the name `fwd_header_length_1`, but `normalise_columns` yields
+   `fwd_header_length.1`, so the duplicate survives into
+   `models/cicids2017_features.json` (EDA: r = 1.0000). The unit test builds the
+   column as `fwd_header_length_1`, so it does not catch this.
+2. `run_benchmark` writes its report only at the end and has no resume, so an
+   interrupted run loses all tuning and metrics.
+3. `select_default_model` ranks binary and multiclass candidates together; the
+   served task is therefore implicit. SHAP supports only binary RF/XGBoost and
+   the static ATT&CK lookup only multiclass labels.
+4. `llm.require_grounded_ids` is not read anywhere; an ATT&CK ID that exists in
+   the KB but is absent from the retrieved passages only produces a warning,
+   whereas AGENTS.md requires IDs to appear in the retrieved text.
+5. The Tier-2 cache key hashes flow, prompt version and model only, not SHAP
+   features or passages; E4 ablations or KB changes would reuse stale answers.
+6. Processed splits contain only scaled features; the cascade expects raw
+   feature columns, so there is no path yet to score the real test/zero-day
+   split through the CLI.
+7. Unused config keys: `rag.min_score`, `shap.background_samples`,
+   `shap.max_display_features`, `eval.bootstrap_resamples`,
+   `llm.require_grounded_ids`; `llm.backend: llamacpp` is accepted but not
+   implemented; `tier1.model` and the gate thresholds are still placeholders.
+8. Possible (not observed) risk: tied isotonic-calibrated probabilities could
+   make the 5–15 % gate band unreachable.
+
+### Verification
+
+- `pytest` -> **169 passed** (third-party deprecation warnings only).
+- `ruff check src tests app` -> All checks passed.
+
+### Open issues / next steps
+
+- Proposed roadmap (phases A–G) and decisions needed from the owner are in
+  `docs/14_project_status_and_roadmap.md`.

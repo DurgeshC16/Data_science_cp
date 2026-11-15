@@ -1,142 +1,329 @@
 # Cascade-XID
 
-Cascade-XID is a research prototype for a confidence-gated intrusion-detection
-cascade. Tier 1 scores each flow; uncertain flows may be escalated to a local
-LLM with SHAP context and retrieved ATT&CK/CVE passages. It is **not a production
-IDS**.
+**A confidence-gated, two-tier, explainable intrusion detection system (research prototype).**
 
-## Status and evidence
+A fast classical model scores every network flow. Only the flows it is unsure
+about are escalated to a second tier that explains them with SHAP, MITRE
+ATT&CK passages retrieved from a local index, and a **local, open-weight LLM**.
+The result for each flow is a validated record with a classification, a
+plain-English explanation, an ATT&CK technique and a recommended action.
 
-The empirical E1–E7 suite is currently blocked: the real datasets, processed
-splits, trained benchmark artifacts, and a local Ollama service are not present.
-`reports/results.md` marks those experiment results as **not measured**. Do not
-interpret mock tests or the provisional retrieval query set as real detection
-results. The known-claims audit is in `reports/expectations_audit.md`; a source
-copy of the original report is not in this repository.
+> ⚠️ Research prototype — **not** a production IDS. Results that have not been
+> measured are reported as **not measured**; see [Project status](#project-status).
 
-## Setup
+---
 
-Requirements are pinned for Python 3.11. From a clean clone:
+## Table of contents
 
-```bash
-make setup
-make test
-make lint
+- [How it works](#how-it-works)
+- [Key features](#key-features)
+- [Project status](#project-status)
+- [Repository structure](#repository-structure)
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [Getting the data](#getting-the-data)
+- [Running the pipeline end to end](#running-the-pipeline-end-to-end)
+- [Scoring flows: CLI and demo](#scoring-flows-cli-and-demo)
+- [Output format](#output-format)
+- [Configuration](#configuration)
+- [Testing and linting](#testing-and-linting)
+- [Documentation](#documentation)
+- [Roadmap](#roadmap)
+- [Contributing rules](#contributing-rules)
+- [Data sources and acknowledgements](#data-sources-and-acknowledgements)
+- [License](#license)
+
+---
+
+## How it works
+
+```
+network flows (CSV)
+      │
+      ▼
+┌──────────────────────────────┐
+│ Tier 1: RF / XGBoost / MLP   │  scores every flow (fast)
+│ + probability calibration    │
+└──────────────┬───────────────┘
+               │ class probabilities
+               ▼
+┌──────────────────────────────┐   escalate if  max-prob < threshold
+│ Confidence gate              │            or  entropy  > threshold
+└───────┬──────────────┬───────┘   (thresholds fitted on validation; target 5–15 %)
+        │ confident    │ uncertain
+        ▼              ▼
+  Tier-1 record   ┌──────────────────────────────────────────────┐
+                  │ Tier 2                                       │
+                  │ 1. SHAP: top features behind the score       │
+                  │ 2. FAISS retrieval over MITRE ATT&CK v20.0   │
+                  │ 3. Local LLM (Ollama, default llama3.1:8b)   │
+                  │ 4. Strict validation, ≤2 retries, fallback   │
+                  └──────────────────────┬───────────────────────┘
+                                         ▼
+                         OutputRecord per flow → JSONL + run stats
 ```
 
-`make setup` creates `.venv`, installs `requirements-dev.txt` (including runtime
-requirements), and creates configured directories. On Windows, GNU Make and
-the Python 3.11 launcher used by the Makefile must be available.
+| Stage | Module | Make target |
+| --- | --- | --- |
+| Load raw CSVs, fix dataset quirks | `src/data/loader.py` | `load-cicids2017` |
+| Exploratory data analysis | `src/data/eda.py` | `eda-cicids2017` |
+| Clean, unify labels, zero-day holdout, 60/10/10/20 split, train-only scaling | `src/data/preprocess.py` | `preprocess-cicids2017` |
+| Tune (Optuna), benchmark and select Tier-1 model | `src/tier1/train.py` | `tier1-benchmark` |
+| Probability calibration | `src/tier1/calibrate.py` | `calibrate-cicids2017` |
+| Fit confidence-gate thresholds | `src/gate/gate.py` | `gate-cicids2017` |
+| Build ATT&CK knowledge base + FAISS index | `src/rag/build_kb.py` | `kb-build` |
+| SHAP, retrieval, LLM, validation | `src/explain`, `src/rag`, `src/tier2` | — |
+| End-to-end cascade | `src/pipeline/cascade.py`, `src/cli.py` | `run-cascade` |
+| Analyst review UI | `app/demo.py` | `demo` |
 
-## Data
+## Key features
 
-### CICIDS2017
+- **Leak-free protocol** — train fits, validation tunes and sets thresholds, a
+  dedicated calibration split fits the calibrator, test is reported once.
+- **Zero-day simulation** — rare classes (`Other`/Heartbleed, `Infiltration`)
+  are removed from all training data and scored separately.
+- **Benchmarked Tier 1** — RF, XGBoost and a PyTorch MLP on binary and
+  multiclass tasks, 3 seeds, latency-constrained selection on validation.
+- **Fitted, not guessed, gate thresholds** with a full sweep and named
+  operating points (`p05`, `p10`, `p15`).
+- **Grounded LLM output** — strict JSON schema; ATT&CK IDs must exist in the
+  local MITRE bundle; bounded retries; safe `Needs Human Review` fallback.
+- **Fully local** — open-weight LLM via Ollama; no data leaves the machine.
+- **Reproducible** — one YAML config, fixed seed 42, pinned dependencies,
+  every step a Make target, reports carry config and git commit.
 
-1. Register at the [official UNB CIC IDS 2017 page](https://www.unb.ca/cic/datasets/ids-2017.html).
-2. Download the **MachineLearningCVE** archive and extract its eight CSV files
-   into `data/raw/cicids2017/`.
-3. Record the source/version and licence for your experiment; do not edit the
-   labels to improve results.
+## Project status
 
-The loader also documents the current archive mirror and expected filenames in
-`src/data/loader.py`. CICIoT2023 is optional and its official download
-instructions are in the same loader.
+_As of 2026-11-14 (details: [docs/14_project_status_and_roadmap.md](docs/14_project_status_and_roadmap.md))._
 
-## Reproduce the implemented data/model pipeline
-
-After placing real CSVs in the raw-data directory:
-
-```bash
-make load-cicids2017
-make eda-cicids2017
-```
-
-Review measured EDA counts before choosing zero-day classes. Set
-`preprocess.zeroday_classes` in `configs/config.yaml`, then run:
-
-```bash
-make preprocess-cicids2017
-make tier1-benchmark DATASET=cicids2017
-make calibrate-cicids2017
-make gate-cicids2017
-```
-
-Only use thresholds and model selections emitted by those real runs. For a
-development sample, `DEV_SAMPLE=<rows>` is available on load/EDA/preprocess
-targets; sample results are not test-set evidence.
-
-To build the local knowledge base, download the versioned Enterprise STIX bundle
-from the official [`mitre-attack/attack-stix-data` release](https://github.com/mitre-attack/attack-stix-data/releases)
-recorded in `data/kb/attack_source.json`, place it at
-`data/kb/enterprise-attack.json`, then run:
-
-```bash
-mkdir -p data/kb
-curl -L "https://github.com/mitre-attack/attack-stix-data/releases/download/v20.0/enterprise-attack.json" -o data/kb/enterprise-attack.json
-```
-
-Check the release/version and checksum against the source metadata before
-rebuilding if you choose a different ATT&CK release.
-
-```bash
-make kb-build
-```
-
-The build writes the FAISS index under `models/kb_index/` and a provisional
-dense/hybrid report under `reports/retrieval_eval.*`. Review the rows in
-`data/kb/retrieval_eval.csv` and mappings in `configs/attack_lookup.yaml` before
-using their labels as ground truth. Add only CVE descriptions curated from
-cited sources to `data/kb/cve_curated.csv`; its example rows are placeholders.
-
-## Run the cascade and demo
-
-After dataset preprocessing, benchmark, calibration, gate fitting, KB build,
-and local Ollama setup, a CSV can be scored with:
-
-```bash
-python -m src.cli run --input flows.csv --gate-profile p10 --out out.jsonl
-```
-
-Set `data.dataset` in config or pass `--dataset`. The run writes per-flow
-`OutputRecord` JSONL and `reports/run_stats.json`.
-
-Launch the Streamlit review UI with:
-
-```bash
-make demo
-```
-
-The app accepts an uploaded CSV and lets you select rows from that file. It
-does not include fabricated built-in sample flows. Until the benchmark/model
-artifacts and Ollama are available, it reports the missing prerequisites rather
-than producing placeholder predictions. Cost estimates require user-entered
-token prices and are explicitly assumptions, not billing measurements.
-
-## Experiments and report draft
-
-The requested experiments are described in `reports/results.md`, but **E1–E7
-Make targets and empirical experiment runners are not yet implemented**. The
-report currently records why each result is not measured. Do not treat the
-existing retrieval evaluation as a substitute for detection, ablation,
-zero-day, cost, or human-rating experiments.
-
-`reports/draft_report.md` contains the requested report sections and cites the
-available report files. Unsupported claims are marked TODO. The known
-expectations-versus-evidence audit is in `reports/expectations_audit.md`.
-
-## Repository layout
-
-| Path | Contents |
+| Component | Status |
 | --- | --- |
-| `configs/` | Project configuration, label map, feature dictionary and draft ATT&CK lookup |
-| `data/raw/` | User-downloaded source flow datasets |
-| `data/interim/`, `data/processed/` | Loaded data and leakage-safe splits |
-| `data/kb/` | ATT&CK source metadata, CVE curation template and retrieval queries |
-| `models/` | Fitted Tier-1 models, calibrators and generated KB index (local artifacts) |
-| `src/data/` | Data loading, EDA and preprocessing |
-| `src/tier1/`, `src/gate/` | Tier-1 training/calibration and escalation gate |
-| `src/explain/`, `src/rag/`, `src/tier2/` | SHAP, retrieval, local LLM and validation |
-| `src/pipeline/`, `src/cli.py`, `app/` | Cascade orchestration, CLI and Streamlit demo |
-| `src/eval/`, `tests/` | Evaluation modules and tests |
-| `reports/` | Experiment status/results, figures and run artifacts |
-| `docs/PROGRESS.md` | Append-only implementation and verification log |
+| Data loading, EDA, preprocessing (CICIDS2017) | ✅ run on full data — 2,830,743 rows → 2,522,362 after cleaning, 70 features, 47 zero-day rows |
+| ATT&CK knowledge base | ✅ built — 1,133 chunks, 706 techniques (ATT&CK v20.0) |
+| Tier-1 benchmark | 🟡 code complete; real run was interrupted — **no benchmark report yet** |
+| Calibration and gate | 🟡 code complete; waiting on the benchmark |
+| Tier-2 LLM | 🟡 code complete and mock-tested; Ollama not set up |
+| Cascade, CLI, demo | 🟡 code complete; real run waits on the steps above |
+| Experiments E1–E7 | ⬜ not implemented; all results **not measured** |
+| Tests / lint | ✅ 169 passed / ruff clean |
+
+The only measured evaluation so far is a provisional retrieval check on 60
+unreviewed queries (dense Recall@3 = 0.15, `reports/retrieval_eval.md`). It is
+not evidence for detection quality.
+
+## Repository structure
+
+```
+.
+├── AGENTS.md                 # binding working agreement (architecture, output contract, rules)
+├── Makefile                  # every reproducible step
+├── configs/
+│   ├── config.yaml           # single source of truth for all settings
+│   ├── label_map.yaml        # raw labels → 10-class taxonomy + binary
+│   ├── attack_lookup.yaml    # draft class → ATT&CK candidates (needs human review)
+│   └── feature_dictionary.yaml
+├── data/
+│   ├── raw/                  # downloaded CSVs (git-ignored)
+│   ├── interim/              # loaded parquet (git-ignored)
+│   ├── processed/            # train/val/calibration/test/zero-day parquet (git-ignored)
+│   └── kb/                   # ATT&CK bundle + source record, CVE template, retrieval eval set
+├── models/                   # preprocessor, Tier-1 models, calibrators, kb_index/
+├── src/
+│   ├── config.py, schema.py, cli.py
+│   ├── data/                 # loader, eda, preprocess
+│   ├── tier1/                # train (benchmark), calibrate
+│   ├── gate/                 # gate
+│   ├── explain/              # shap_explainer, attack_lookup
+│   ├── rag/                  # build_kb, retriever
+│   ├── tier2/                # llm_backend, prompt, validate
+│   ├── pipeline/             # cascade
+│   └── eval/                 # (planned) E1–E7
+├── app/demo.py               # Streamlit UI
+├── reports/                  # JSON/Markdown reports, figures/
+├── tests/                    # pytest suite
+└── docs/                     # detailed documentation + PROGRESS.md log
+```
+
+## Prerequisites
+
+- **Python 3.11** (dependencies are pinned for it)
+- **GNU Make** (on Windows: run from Git Bash; MinGW/MSYS2 `make` works)
+- ~3 GB free disk for CICIDS2017 raw + processed data; 16 GB RAM recommended
+- Optional: **[Ollama](https://ollama.com)** for real Tier-2 runs
+
+## Installation
+
+```bash
+git clone <repo-url> cascade-xid && cd cascade-xid
+make setup        # creates .venv, installs requirements-dev.txt, creates directories, validates config
+make test         # run the test suite
+make lint         # ruff
+```
+
+Without Make:
+
+```bash
+py -3.11 -m venv .venv                       # Linux/macOS: python3.11 -m venv .venv
+.venv/Scripts/python -m pip install -r requirements-dev.txt   # Linux/macOS: .venv/bin/python
+```
+
+For Tier 2: install Ollama, then `ollama pull llama3.1:8b` and check
+`curl http://localhost:11434/api/tags`.
+
+## Getting the data
+
+**CICIDS2017** (required) — register at the official
+[UNB CIC IDS 2017 page](https://www.unb.ca/cic/datasets/ids-2017.html),
+download `MachineLearningCSV.zip`, verify it with the provided `.md5`, and
+extract the eight CSVs into `data/raw/cicids2017/`.
+
+**MITRE ATT&CK** — already included as `data/kb/enterprise-attack.json`
+(v20.0; checksum in `data/kb/attack_source.json`). To re-download:
+
+```bash
+curl -L "https://github.com/mitre-attack/attack-stix-data/releases/download/v20.0/enterprise-attack.json" \
+     -o data/kb/enterprise-attack.json
+```
+
+**CICIoT2023** (optional) — see the
+[official page](https://www.unb.ca/cic/datasets/iotdataset-2023.html); extract
+into `data/raw/ciciot2023/` and use the `*-ciciot2023` targets.
+
+**CVEs** — `data/kb/cve_curated.csv` is a template; add only descriptions
+copied from cited authoritative sources.
+
+## Running the pipeline end to end
+
+```bash
+# 1. Data
+make load-cicids2017                 # add DEV_SAMPLE=10000 for a quick smoke run
+make eda-cicids2017                  # → reports/eda_cicids2017.md
+make preprocess-cicids2017           # → data/processed/*, reports/split_summary.*
+
+# 2. Tier 1
+make tier1-benchmark DATASET=cicids2017   # → models/tier1/*, reports/tier1_benchmark.*  (long-running)
+
+# 3. Calibration and gate
+make calibrate-cicids2017            # → reports/calibration_report.*
+make gate-cicids2017                 # → reports/gate_report.*  (fitted thresholds)
+
+# 4. Knowledge base (already built in the repo; re-run after changes)
+make kb-build                        # → models/kb_index/*, reports/retrieval_eval.*
+
+# 5. Score flows
+make run-cascade INPUT=flows.csv OUT=out.jsonl GATE_PROFILE=p10
+```
+
+Notes:
+
+- Choose zero-day classes from the **measured** EDA counts before
+  preprocessing (`preprocess.zeroday_classes`; currently `[Other, Infiltration]`).
+- After the benchmark and gate run, set `tier1.model` and the gate thresholds in
+  the config from the reports — never by hand-picking values.
+- Each step stops with an actionable message if its inputs are missing.
+
+## Scoring flows: CLI and demo
+
+```bash
+python -m src.cli run --input flows.csv --gate-profile p10 --out out.jsonl \
+       [--dataset cicids2017] [--batch-size 256] [--concurrency 4]
+```
+
+The input CSV needs the raw CICIDS2017 feature columns. The run writes one
+JSON line per flow and `reports/run_stats.json` (counts, escalations, LLM
+calls, cache hits, tokens, per-stage latency, config and git commit).
+
+```bash
+make demo        # Streamlit UI: upload a CSV, pick rows, run the cascade, inspect each decision
+```
+
+The demo has no built-in sample flows and shows which artifacts are missing
+instead of predicting when the pipeline is not ready.
+
+## Output format
+
+Every flow yields exactly one `OutputRecord` (`src/schema.py`):
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `flow_id` | str | flow identifier |
+| `final_classification` | str | Tier-1 label, or Tier-2 `Likely Benign` / `Likely Malicious` / `Needs Human Review` |
+| `explanation` | str | plain-English rationale |
+| `attack_technique` | str \| null | ATT&CK ID (`T####` / `T####.###`) |
+| `confidence` | float [0, 1] | calibrated Tier-1 confidence |
+| `recommended_action` | str | next step for an analyst |
+| `evidence_used` | list[str] | retrieved passage IDs (empty for Tier 1) |
+| `tier_reached` | 1 \| 2 | 2 = escalated |
+| `llm_invoked` | bool | whether the LLM was actually called |
+
+## Configuration
+
+All settings live in [`configs/config.yaml`](configs/config.yaml) and are
+validated by `src/config.py`. Main sections: `data`, `split`, `preprocess`,
+`tier1`, `gate`, `shap`, `rag`, `llm`, `pipeline`, `eval`. Values marked
+`PLACEHOLDER` must be replaced by fitted values from reports. Use another file
+with `CONFIG=my.yaml` (Make) or `--config my.yaml` (CLIs).
+Full reference: [docs/11_configuration_reference.md](docs/11_configuration_reference.md).
+
+## Testing and linting
+
+```bash
+make test    # pytest (synthetic fixtures; numbers in tests are not dataset results)
+make lint    # ruff check src tests
+```
+
+## Documentation
+
+Detailed, plain-language docs are in [`docs/`](docs/README.md):
+
+| | |
+| --- | --- |
+| [Project overview](docs/01_project_overview.md) | [Architecture](docs/02_architecture.md) |
+| [Setup and installation](docs/03_setup_and_installation.md) | [Data pipeline](docs/04_data_pipeline.md) |
+| [Tier 1 models](docs/05_tier1_models.md) | [Calibration and gate](docs/06_calibration_and_gate.md) |
+| [Explainability and ATT&CK mapping](docs/07_explainability_and_attack_mapping.md) | [Knowledge base and retrieval](docs/08_knowledge_base_and_retrieval.md) |
+| [Tier 2 LLM](docs/09_tier2_llm.md) | [Cascade, CLI and demo](docs/10_cascade_cli_and_demo.md) |
+| [Configuration reference](docs/11_configuration_reference.md) | [Testing and quality](docs/12_testing_and_quality.md) |
+| [Experiments E1–E7](docs/13_experiments_and_evaluation.md) | [Status and roadmap](docs/14_project_status_and_roadmap.md) |
+| [Glossary](docs/15_glossary.md) | [Progress log](docs/PROGRESS.md) |
+
+Reports: [`reports/results.md`](reports/results.md) (experiment status),
+[`reports/draft_report.md`](reports/draft_report.md),
+[`reports/expectations_audit.md`](reports/expectations_audit.md).
+
+## Roadmap
+
+1. Fix known issues (duplicate feature column, grounding enforcement, Tier-2
+   cache key) and make the cascade task (binary vs multiclass) explicit.
+2. Add checkpoint/resume to the Tier-1 benchmark and complete it on CICIDS2017.
+3. Run calibration and gate fitting; replace placeholders with fitted values.
+4. Set up Ollama, fill the feature dictionary, review the ATT&CK lookup and
+   retrieval set, export raw test flows, and do the first real cascade run.
+5. Implement E1–E7 in `src/eval/` (E1 + E3 first) with bootstrap CIs.
+6. Ablate `destination_port`; optionally add CICIoT2023.
+
+Full plan: [docs/14_project_status_and_roadmap.md](docs/14_project_status_and_roadmap.md).
+
+## Contributing rules
+
+Binding rules are in [`AGENTS.md`](AGENTS.md). In short: fixed seeds; no data
+leakage; everything configurable and reachable from `make`; every experiment
+writes metrics JSON; type hints and docstrings; **never fabricate** numbers or
+IDs; stop and record blockers instead of faking; append to
+`docs/PROGRESS.md`; `make test` and `make lint` must pass.
+
+## Data sources and acknowledgements
+
+- **CICIDS2017** — Canadian Institute for Cybersecurity, University of New
+  Brunswick: Sharafaldin, Lashkari and Ghorbani, *Toward Generating a New
+  Intrusion Detection Dataset and Intrusion Traffic Characterization*,
+  ICISSP 2018. Cite the dataset when using it.
+- **MITRE ATT&CK®** — Enterprise ATT&CK v20.0 STIX data from
+  [`mitre-attack/attack-stix-data`](https://github.com/mitre-attack/attack-stix-data).
+  ATT&CK is a registered trademark of The MITRE Corporation.
+- **Embeddings** — `sentence-transformers/all-MiniLM-L6-v2`.
+
+## License
+
+No license file has been added to this repository yet. Dataset and ATT&CK
+terms apply to the respective data.

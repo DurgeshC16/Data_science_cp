@@ -1,0 +1,92 @@
+{
+  "cicids2017": {
+    "class_weighting": "balanced",
+    "class_weights": {
+      "Botnet/Mirai": 184.46964895173087,
+      "BruteForce": 39.37323412337071,
+      "DDoS": 2.814717205720981,
+      "DoS": 1.8597874267428414,
+      "Normal": 0.1718738749584054,
+      "PortScan/Recon": 3.9675988433214395,
+      "WebAttack": 168.11697400577648
+    },
+    "cleaning": {
+      "columns_in": 79,
+      "columns_out": 71,
+      "constant_columns_dropped": [
+        "bwd_psh_flags",
+        "bwd_urg_flags",
+        "fwd_avg_bytes_bulk",
+        "fwd_avg_packets_bulk",
+        "fwd_avg_bulk_rate",
+        "bwd_avg_bytes_bulk",
+        "bwd_avg_packets_bulk",
+        "bwd_avg_bulk_rate"
+      ],
+      "duplicate_rows_removed": 308381,
+      "identifier_columns_dropped": [],
+      "inf_values_replaced": 0,
+      "rows_in": 2830743,
+      "rows_out": 2522362
+    },
+    "counts": {
+      "calibration": {
+        "Botnet/Mirai": 195,
+        "BruteForce": 915,
+        "DDoS": 12802,
+        "DoS": 19375,
+        "Normal": 209649,
+        "PortScan/Recon": 9082,
+        "WebAttack": 214
+      },
+      "test": {
+        "Botnet/Mirai": 390,
+        "BruteForce": 1831,
+        "DDoS": 25603,
+        "DoS": 38749,
+        "Normal": 419297,
+        "PortScan/Recon": 18164,
+        "WebAttack": 429
+      },
+      "train": {
+        "Botnet/Mirai": 1172,
+        "BruteForce": 5491,
+        "DDoS": 76810,
+        "DoS": 116249,
+        "Normal": 1257890,
+        "PortScan/Recon": 54491,
+        "WebAttack": 1286
+      },
+      "val": {
+        "Botnet/Mirai": 196,
+        "BruteForce": 915,
+        "DDoS": 12801,
+        "DoS": 19375,
+        "Normal": 209648,
+        "PortScan/Recon": 9082,
+        "WebAttack": 214
+      }
+    },
+    "dropped_columns": [],
+    "git_commit": "b685741a5e7a17fa0fe10b308cbc9e209acc1821",
+    "n_features": 70,
+    "rows": {
+      "calibration": 252232,
+      "test": 504463,
+      "train": 1513389,
+      "val": 252231
+    },
+    "seed": 42,
+    "split_fractions": {
+      "calibration": 0.1,
+      "test": 0.2,
+      "train": 0.6,
+      "val": 0.1
+    },
+    "zeroday_classes": [
+      "Other",
+      "Infiltration"
+    ],
+    "zeroday_rows": 47
+  }
+}

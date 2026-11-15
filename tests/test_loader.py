@@ -245,6 +245,17 @@ class TestFixCicids2017Labels:
         result = _fix_cicids2017_labels(df)
         assert "\u2014" not in result["label"].iloc[0]
 
+    def test_observed_replacement_character_separator_normalised(self) -> None:
+        """Observed U+FFFD separators map to the existing raw-label spelling."""
+        df = pd.DataFrame(
+            {"label": ["Web Attack \ufffd Brute Force", "Web Attack \ufffd SQL Injection"]}
+        )
+        result = _fix_cicids2017_labels(df)
+        assert result["label"].tolist() == [
+            "WEB ATTACK - BRUTE FORCE",
+            "WEB ATTACK - SQL INJECTION",
+        ]
+
     def test_embedded_newline_collapsed(self) -> None:
         """Embedded \\r\\n are collapsed to a single space."""
         df = pd.DataFrame({"label": ["Web Attack \r\n Brute Force"]})

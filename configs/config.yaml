@@ -16,9 +16,8 @@ paths:
   figures: reports/figures
 
 data:
-  # PLACEHOLDER: set to the dataset actually downloaded into data/raw.
-  # Nothing is inferred or invented when this is null.
-  dataset: null
+  # Dataset downloaded from the UNB CIC IDS 2017 CSV archive.
+  dataset: cicids2017
   raw_glob: "*.csv"
   label_column: label
   flow_id_column: null
@@ -70,13 +69,10 @@ preprocess:
   # unified class ("Other") or a raw dataset label ("HEARTBLEED"); raw labels
   # are mapped through configs/label_map.yaml.
   #
-  # Candidates proposed after inspecting the label inventory (SEMANTIC rarity;
-  # measured counts are not available because data/raw is empty, so the EDA
-  # numbers are "not measured"):
-  #   CICIDS2017  : "HEARTBLEED", "WEB ATTACK - SQL INJECTION"
-  #   CICIoT2023  : "Backdoor_Malware", "Uploading_Attack"
-  # Set this list for the dataset actually loaded, then rerun preprocessing.
-  zeroday_classes: []
+  # CICIDS2017: least frequent unified attack classes from measured full EDA /
+  # post-structural-cleaning counts. See reports/eda_cicids2017.md and the
+  # preprocessing proposal output recorded in docs/PROGRESS.md.
+  zeroday_classes: [Other, Infiltration]
   zeroday_max_classes: 2
 
 # Phase 3: Tier-1 candidates and benchmark.
