@@ -53,6 +53,10 @@ Verified by reading code and artifacts; none of these is fixed yet.
 
 ## 14.3 Roadmap (proposed next steps)
 
+Every phase below serves the objectives O1–O8 in
+[16_research_objectives.md](16_research_objectives.md): A/B → O1, C → O2,
+D → O4/O5/O7, E → O2/O3/O4/O5/O6/O8, F → O1.6/S1.
+
 Ordered so each phase unblocks the next. Estimated effort is rough.
 
 ### Phase A — Housekeeping and correctness fixes (small, ~½ day)

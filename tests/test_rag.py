@@ -7,8 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from src.config import load_config
+from src.config import PROJECT_ROOT, load_config
 from src.rag.build_kb import _cve_documents, chunk_text, parse_attack_bundle
+from src.rag.build_kb import _display_path as kb_display_path
+from src.rag.retriever import _display_path as retriever_display_path
 from src.rag.retriever import _metric_summary, _read_eval_rows
 
 
@@ -108,3 +110,28 @@ def test_recall_and_mrr_are_hand_computable() -> None:
 def test_overlap_must_be_smaller_than_chunk_size() -> None:
     with pytest.raises(ValueError, match="chunk_tokens > overlap_tokens"):
         chunk_text("example", chunk_tokens=2, overlap_tokens=2)
+
+
+@pytest.mark.parametrize("display", [kb_display_path, retriever_display_path])
+def test_report_paths_are_project_relative(display) -> None:
+    """Reports must not leak local absolute paths (e.g. the user's home directory)."""
+    inside = PROJECT_ROOT / "models" / "kb_index" / "faiss.index"
+    assert display(inside) == "models/kb_index/faiss.index"
+    outside = PROJECT_ROOT.parent / "elsewhere.json"
+    assert display(outside) == str(outside)
+
+
+def test_committed_kb_artifacts_contain_no_absolute_paths() -> None:
+    """The committed source record and retrieval report store relative paths only."""
+    import json
+
+    for name, keys in [
+        ("data/kb/attack_source.json", ["bundle_path", "index_path", "passages_path"]),
+        ("reports/retrieval_eval.json", ["evaluation_queries", "report_path"]),
+    ]:
+        path = PROJECT_ROOT / name
+        if not path.is_file():
+            continue
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        for key in keys:
+            assert not Path(payload[key]).is_absolute(), (name, key)

@@ -10,7 +10,7 @@
     "overlap_tokens": 50,
     "hybrid_alpha": 0.5
   },
-  "evaluation_queries": "C:\\Users\\durge\\Documents\\System Desktop\\Projects\\Data Science\\data\\kb\\retrieval_eval.csv",
+  "evaluation_queries": "data/kb/retrieval_eval.csv",
   "all_queries_need_human_review": true,
   "metrics": {
     "dense": {
@@ -43,5 +43,5 @@
     "mrr": "mean reciprocal rank of the first expected ID",
     "hybrid": "weighted sum of min-max normalized cosine and Okapi BM25 scores"
   },
-  "report_path": "C:\\Users\\durge\\Documents\\System Desktop\\Projects\\Data Science\\reports\\retrieval_eval.json"
+  "report_path": "reports/retrieval_eval.json"
 }

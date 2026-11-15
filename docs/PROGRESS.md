@@ -1101,3 +1101,81 @@ Using the 60 currently unreviewed query rows and the real ATT&CK v20.0 index:
 
 - Proposed roadmap (phases A–G) and decisions needed from the owner are in
   `docs/14_project_status_and_roadmap.md`.
+
+---
+
+## Research objectives from the literature review (2026-11-15)
+
+### Done
+
+- Read `data/Cascade_XID_Literature_Review.xlsx` (15 base papers + Notes
+  sheet), parsed with the standard library only (no new dependency).
+- Added `docs/16_research_objectives.md`: per-paper gap table, ten grouped gaps
+  (G1–G10), eight primary objectives (O1–O8) with measurable success criteria,
+  secondary objectives (S1–S4), out-of-scope items, an objective → experiment →
+  code traceability table, and the workbook's corrections for the
+  presentation.
+- Linked the objectives from `README.md`, `docs/README.md` and the roadmap.
+
+### Decisions
+
+- O2 (calibrated confidence gating beats random escalation at equal rate, E3)
+  is the central objective and has top priority.
+- A criterion counts as satisfied once it is measured and honestly reported;
+  negative results are reported, not hidden.
+- Paper summaries are cited as the workbook states them; its Notes sheet
+  marks Sr 1–3 and 6–12, 15 as not yet checked against the full papers.
+
+### Objective status at this date
+
+- Met: O1.1, O5.1, O5.3 (unit tests), O6.1, O7.2, O7.3.
+- Not met / not measured: all others. Known blockers: interrupted Tier-1
+  benchmark (O1–O3), unenforced `llm.require_grounded_ids` (O4.2), Tier-2
+  cache key (O5.4), Ollama not set up (O3, O7.1).
+
+### Verification
+
+- Documentation only; no code changed. Relative links checked.
+
+---
+
+## Literature-review workbook objectives, top base papers, path privacy fix (2026-11-15)
+
+Objectives advanced: O7 (privacy / reproducibility of committed artifacts);
+documentation for all objectives.
+
+### Done
+
+- `data/Cascade_XID_Literature_Review.xlsx`: added column I *"Cascade-XID
+  Objectives Addressed"* mapping each of the 15 papers to objectives O1–O8 /
+  S1–S4. The *Notes* sheet gained section D (objectives legend) and section E
+  (top 8 base papers). The workbook XML was edited directly, so the existing
+  formatting (banded rows, frozen panes, filters) is preserved. It opens
+  correctly in Excel. Metadata contains no personal information
+  (creator `openpyxl`).
+- `docs/16_research_objectives.md`: added a ranked **top 8 base papers** table
+  (Sr 6 HuntGPT, 11 FrugalGPT, 1 CICIDS2017, 7 Explainable NIDS with LLMs,
+  8 eX-NIDS, 5 LENS-XAI, 12 KLAGE, 15 LLM-CTI vulnerabilities), with next in
+  line Sr 4 and Sr 14.
+- **Privacy fix:** `src/rag/build_kb.py` and `src/rag/retriever.py` wrote
+  absolute local paths (including the Windows account name) into
+  `data/kb/attack_source.json` and `reports/retrieval_eval.json`. Both now use
+  a `_display_path` helper that writes project-relative paths, matching
+  `src/tier1/train.py`. The two committed JSON files were sanitised to
+  relative paths (no other field changed). Added regression tests in
+  `tests/test_rag.py`.
+- A sensitive-data scan of all tracked files found no credentials, tokens,
+  emails or `.env` files.
+
+### Decisions
+
+- From now on, every change is committed and pushed to `origin/master` after a
+  sensitive-data scan (owner's instruction, 2026-11-15).
+- Earlier commits on GitHub still contain the old absolute paths in their
+  history. Rewriting published history needs a force-push and was not done
+  without explicit approval.
+
+### Verification
+
+- `ruff check src tests app` -> All checks passed.
+- `pytest` -> **172 passed** (3 new path-privacy tests), third-party warnings only.

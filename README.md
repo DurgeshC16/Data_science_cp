@@ -16,6 +16,7 @@ plain-English explanation, an ATT&CK technique and a recommended action.
 ## Table of contents
 
 - [How it works](#how-it-works)
+- [Research objectives](#research-objectives)
 - [Key features](#key-features)
 - [Project status](#project-status)
 - [Repository structure](#repository-structure)
@@ -75,6 +76,22 @@ network flows (CSV)
 | SHAP, retrieval, LLM, validation | `src/explain`, `src/rag`, `src/tier2` | — |
 | End-to-end cascade | `src/pipeline/cascade.py`, `src/cli.py` | `run-cascade` |
 | Analyst review UI | `app/demo.py` | `demo` |
+
+## Research objectives
+
+Derived from the limitations of 15 base papers (see
+[docs/16_research_objectives.md](docs/16_research_objectives.md)):
+
+| # | Objective |
+| --- | --- |
+| O1 | Leak-free, reproducible, latency-aware fast detection (Tier 1) |
+| O2 | Calibrated, confidence-gated escalation that beats random escalation at equal cost *(central)* |
+| O3 | Quantified LLM cost/latency savings vs. LLM-on-every-flow |
+| O4 | Grounded, ATT&CK-mapped, plain-language explanations (SHAP + RAG) |
+| O5 | Reliable, validated LLM output with safe fallback |
+| O6 | Measured behaviour on unseen (zero-day) attack classes |
+| O7 | Fully local, private and reproducible system |
+| O8 | Human evaluation of explanation usefulness |
 
 ## Key features
 
@@ -285,7 +302,8 @@ Detailed, plain-language docs are in [`docs/`](docs/README.md):
 | [Tier 2 LLM](docs/09_tier2_llm.md) | [Cascade, CLI and demo](docs/10_cascade_cli_and_demo.md) |
 | [Configuration reference](docs/11_configuration_reference.md) | [Testing and quality](docs/12_testing_and_quality.md) |
 | [Experiments E1–E7](docs/13_experiments_and_evaluation.md) | [Status and roadmap](docs/14_project_status_and_roadmap.md) |
-| [Glossary](docs/15_glossary.md) | [Progress log](docs/PROGRESS.md) |
+| [Glossary](docs/15_glossary.md) | [Research objectives](docs/16_research_objectives.md) |
+| [Progress log](docs/PROGRESS.md) | |
 
 Reports: [`reports/results.md`](reports/results.md) (experiment status),
 [`reports/draft_report.md`](reports/draft_report.md),

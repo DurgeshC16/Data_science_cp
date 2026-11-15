@@ -32,6 +32,22 @@ def _resolve(path: Path) -> Path:
     return path if path.is_absolute() else PROJECT_ROOT / path
 
 
+def _display_path(path: Path) -> str:
+    """Return ``path`` relative to the project root when it lives inside it.
+
+    Keeps reports portable and avoids writing local absolute paths (which can
+    contain the user's account name) into committed artifacts.
+
+    Args:
+        path: absolute or relative filesystem path.
+
+    Returns:
+        A project-relative POSIX-style path, or the original path if it lies
+        outside the project.
+    """
+    return path.relative_to(PROJECT_ROOT).as_posix() if path.is_relative_to(PROJECT_ROOT) else str(path)
+
+
 def _git_commit() -> str:
     """Return the repository revision for experiment provenance."""
     try:
@@ -312,7 +328,7 @@ def evaluate_retrieval(config: Config) -> dict[str, Any]:
             "overlap_tokens": config.rag.overlap_tokens,
             "hybrid_alpha": config.rag.hybrid_alpha,
         },
-        "evaluation_queries": str(query_path),
+        "evaluation_queries": _display_path(query_path),
         "all_queries_need_human_review": True,
         "metrics": metrics,
         "dense_recall_at_3_warning": warning,
@@ -324,7 +340,7 @@ def evaluate_retrieval(config: Config) -> dict[str, Any]:
     }
     report_path = _resolve(config.rag.retrieval_report_path)
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report["report_path"] = str(report_path)
+    report["report_path"] = _display_path(report_path)
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     markdown = [
         "# Retrieval evaluation",

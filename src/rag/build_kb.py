@@ -35,6 +35,22 @@ def _resolve(path: Path) -> Path:
     return path if path.is_absolute() else PROJECT_ROOT / path
 
 
+def _display_path(path: Path) -> str:
+    """Return ``path`` relative to the project root when it lives inside it.
+
+    Keeps reports portable and avoids writing local absolute paths (which can
+    contain the user's account name) into committed artifacts.
+
+    Args:
+        path: absolute or relative filesystem path.
+
+    Returns:
+        A project-relative POSIX-style path, or the original path if it lies
+        outside the project.
+    """
+    return path.relative_to(PROJECT_ROOT).as_posix() if path.is_relative_to(PROJECT_ROOT) else str(path)
+
+
 def _git_commit() -> str:
     """Return the current Git revision, or ``unknown`` outside a repository."""
     try:
@@ -289,8 +305,8 @@ def build_index(config: Config) -> dict[str, Any]:
             "chunk_tokens": config.rag.chunk_tokens,
         "overlap_tokens": config.rag.overlap_tokens,
         "embedding_batch_size": config.rag.embedding_batch_size,
-            "index_path": str(index_path),
-            "passages_path": str(passages_path),
+            "index_path": _display_path(index_path),
+            "passages_path": _display_path(passages_path),
         }
     )
     source_path = PROJECT_ROOT / SOURCE_METADATA_PATH

@@ -7,6 +7,9 @@ project currently stands.
 The top-level [`README.md`](../README.md) is the short version. These pages
 have the detail.
 
+> **Start here for the "why":** [16_research_objectives.md](16_research_objectives.md)
+> defines objectives O1–O8. Every phase of work must advance and must not break them.
+
 ## Suggested reading order
 
 | # | Document | Read this if you want to know… |
@@ -26,6 +29,7 @@ have the detail.
 | 13 | [Experiments and evaluation](13_experiments_and_evaluation.md) | The planned E1–E7 experiments and what each one would prove |
 | 14 | [Project status and roadmap](14_project_status_and_roadmap.md) | What is done, what is blocked, known issues and the next steps |
 | 15 | [Glossary](15_glossary.md) | Short definitions of every technical term used here |
+| 16 | [Research objectives](16_research_objectives.md) | **The project's primary objectives**, derived from the 15-paper literature review, with measurable success criteria |
 
 ## Other important files
 
