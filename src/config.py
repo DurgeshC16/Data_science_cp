@@ -301,6 +301,8 @@ class RagConfig(BaseModel):
     passages_path: Path = Path("models/kb_index/documents.jsonl")
     top_k: int = Field(default=5, gt=0)
     min_score: float = 0.0
+    serving_mode: Literal["dense", "hybrid", "dense_unique", "hybrid_unique"] = "dense"
+    candidate_pool: int = Field(default=20, gt=0)
     chunk_tokens: int = Field(default=300, gt=0)
     overlap_tokens: int = Field(default=50, ge=0)
     embedding_batch_size: int = Field(default=64, gt=0)

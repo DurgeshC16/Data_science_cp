@@ -279,6 +279,7 @@ def evaluate(experiment: str, cfg: Config) -> None:
         evidence = {
             "escalation": _rate(selection, cfg),
             "seconds": elapsed,
+            "batch_response_latency_ms": stats.get("batch_response_latency_ms"),
             "multiclass_exact_accuracy": _rate(final == truth, cfg),
             "binary": compute_metrics(binary_truth, binary, ["Normal", "Attack"]),
             "binary_f1_difference_vs_tier1_ci": paired_f1_interval(
@@ -487,11 +488,20 @@ def evaluate(experiment: str, cfg: Config) -> None:
         import matplotlib.pyplot as plt
 
         fig, ax = plt.subplots()
+        points = []
         for name, arm in result["arms"].items():
             tokens = arm.get("per_1000_original_tokens", 0)
             quality = arm["binary"]["macro_f1"]
+            points.append((tokens, quality, name))
             ax.scatter(tokens, quality)
             ax.annotate(name, (tokens, quality))
+        frontier = []
+        for tokens, quality, name in sorted(points, key=lambda p: (p[0], -p[1])):
+            if not frontier or quality > frontier[-1][1]:
+                frontier.append((tokens, quality, name))
+        ax.plot([p[0] for p in frontier], [p[1] for p in frontier], linestyle="--", alpha=.7)
+        result["token_pareto_profiles"] = [p[2] for p in frontier]
+        persist()
         ax.set_xlabel("Original generation tokens per 1,000 flows")
         ax.set_ylabel("Binary macro-F1")
         fig.tight_layout()

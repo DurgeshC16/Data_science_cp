@@ -163,6 +163,8 @@ rag:
   passages_path: models/kb_index/documents.jsonl
   top_k: 5
   min_score: 0.0
+  serving_mode: dense_unique  # selected on development queries in reports/retrieval_eval.json
+  candidate_pool: 20
   chunk_tokens: 300
   overlap_tokens: 50
   embedding_batch_size: 64

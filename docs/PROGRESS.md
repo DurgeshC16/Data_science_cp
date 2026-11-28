@@ -1248,3 +1248,17 @@ documentation for all objectives.
 
 ### Verification
 - make test and make lint; fresh-interpreter preprocessor load; make e6.
+
+## Evaluation protocol freeze (2026-11-28)
+
+### Done
+- Wired the original development winner (dense retrieval, one passage per identifier within a 20-candidate pool) into serving before running held-out flows. The same implementation serves and evaluates the diversity policy.
+- Added a served-seed recall and macro-F1 bootstrap summary target, batch-response latency instrumentation, token Pareto reporting, and a blinded-rater agreement target with scoring instructions.
+### Decisions
+- Batch latency measures time to ordered records becoming ready and weights each batch by its flow count. The token frontier uses actual generation telemetry. Human agreement uses ordinal, linearly weighted kappa.
+### Metrics
+- 179 unit and integration tests passed. Human scores not measured.
+### Open issues
+- Awaiting completion of final training and downstream runs. The BGE comparison uses development queries only.
+### Verification
+- make test and make lint. The regression test covers ranking several passages for the same technique.

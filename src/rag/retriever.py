@@ -150,7 +150,7 @@ class KnowledgeRetriever:
         self,
         query: str,
         k: int = 3,
-        mode: str = "dense",
+        mode: str | None = None,
         hybrid_alpha: float | None = None,
     ) -> list[dict[str, Any]]:
         """Retrieve passages by cosine similarity or BM25+dense fusion.
@@ -168,6 +168,9 @@ class KnowledgeRetriever:
             raise ValueError("query must not be empty")
         if k < 1:
             raise ValueError("k must be at least 1")
+        mode = mode or self.config.rag.serving_mode
+        diverse = mode.endswith("_unique")
+        mode = mode.removesuffix("_unique")
         if mode not in {"dense", "hybrid"}:
             raise ValueError("mode must be 'dense' or 'hybrid'")
         dense = self._dense_scores(query)
@@ -183,12 +186,18 @@ class KnowledgeRetriever:
             dense_normalized = (dense - dense.min()) / dense_range if dense_range else dense
             sparse_normalized = (sparse - sparse.min()) / sparse_range if sparse_range else sparse
             scores = alpha * dense_normalized + (1.0 - alpha) * sparse_normalized
-        positions = np.argsort(scores)[::-1][: min(k, len(self.documents))]
+        pool = max(k, self.config.rag.candidate_pool) if diverse else k
+        positions = np.argsort(scores)[::-1][:pool]
+        seen = set()
         output: list[dict[str, Any]] = []
         for position in positions:
             if scores[position] < self.config.rag.min_score:
                 continue
             document = self.documents[int(position)]
+            key = document.get("technique_id") or document.get("cve_id")
+            if diverse and key in seen:
+                continue
+            seen.add(key)
             output.append(
                 {
                     "text": document["text"],
@@ -201,6 +210,8 @@ class KnowledgeRetriever:
                     },
                 }
             )
+            if len(output) == k:
+                break
         return output
 
 
@@ -302,17 +313,7 @@ def evaluate_retrieval(config: Config) -> dict[str, Any]:
         subset = [queries[i] for i in indices]
         ranked = []
         for row in subset:
-            # Request a deeper pool for the technique-diversity reranker.
-            diversify = mode.endswith("_unique")
-            found = retriever.retrieve(
-                row["query"], k=20 if diversify else 5, mode=mode.split("_")[0]
-            )
-            if diversify:
-                unique = {}
-                for passage in found:
-                    key = passage.get("technique_id") or passage.get("cve_id")
-                    unique.setdefault(key, passage)
-                found = list(unique.values())
+            found = retriever.retrieve(row["query"], k=5, mode=mode)
             ranked.append(found[:5])
         summary = _metric_summary(subset, ranked)
         row_recall = [_metric_summary([q], [r])["recall_at_3"] for q, r in zip(subset, ranked)]

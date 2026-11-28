@@ -427,6 +427,7 @@ class CascadePipeline:
         """Run vectorized Tier 1 and dispatch only escalated rows to Tier 2."""
         if not rows:
             return []
+        batch_started = time.perf_counter()
         start_index = self._flow_offset
         raw_rows: list[dict[str, Any]] = []
         flow_ids: list[str] = []
@@ -543,6 +544,7 @@ class CascadePipeline:
                             self._record_latency("llm", float(latency_ms))
                 self._record_latency("total_per_flow", details["total_ms"], count=0)
 
+        self._batch_times.append((len(rows), 1000 * (time.perf_counter() - batch_started)))
         return [record for record in records if record is not None]
 
     def details_for_flow(self, flow_id: str) -> dict[str, Any] | None:
@@ -567,6 +569,7 @@ class CascadePipeline:
         if size < 1:
             raise ValueError("batch_size must be at least one")
         self._stats = self._new_stats()
+        self._batch_times: list[tuple[int, float]] = []
         self._flow_offset = 0
         self.flow_details = {}
         executor = ThreadPoolExecutor(
@@ -623,6 +626,12 @@ class CascadePipeline:
             "tier2_concurrency": self.tier2_concurrency,
             **self._stats,
         }
+        if self._batch_times:
+            times = np.repeat([ms for _, ms in self._batch_times], [n for n, _ in self._batch_times])
+            payload["batch_response_latency_ms"] = {
+                "mean": float(times.mean()), "p95": float(np.percentile(times, 95)),
+                "definition": "Batch processing start to ordered records ready, weighted by batch size.",
+            }
         self.run_stats_path.write_text(
             json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",

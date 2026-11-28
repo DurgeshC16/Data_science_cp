@@ -1,9 +1,10 @@
 # 13. Experiments and evaluation (E1–E7)
 
 The project's claims are tested by seven experiments. Their definitions come
-from `reports/results.md` and `reports/expectations_audit.md`. **None has been
-run**; every result is **not measured**. No `make` targets or runner code exist
-for them yet, and `src/eval/` is empty.
+from `reports/results.md` and `reports/expectations_audit.md`. The runners are available as `make e1` through `make e7`, or `make experiments`.
+Each writes an aggregate JSON report under `reports/`. Per-flow records, raw
+model generations and human rating sheets stay in ignored local directories.
+The measured status is recorded in [results](../reports/results.md).
 
 ## 13.1 Overview
 
@@ -44,16 +45,26 @@ for them yet, and `src/eval/` is empty.
 - With `sample_cap = 2000`, a 10 % escalation rate gives ~200 Tier-2 cases —
   enough for overall rates, thin for per-class analysis.
 
-## 13.4 What exists today that is measured
+## 13.4 Scoring conventions and review
 
-Only the provisional retrieval evaluation (`reports/retrieval_eval.md`, dense
-Recall@3 = 0.15 on 60 unreviewed queries). It is **not** a substitute for any
-of E1–E7.
+Likely Benign maps to Normal. Likely Malicious retains the original attack
+family when the detector proposed one. Needs Human Review flags the flow for
+binary triage and counts as an abstention for exact multiclass agreement.
 
-## 13.5 Report drafts
+E3 compares the same flows with identical counts of escalations. Its
+single-attempt analysis replays the first observed response for each route.
+Each policy gets one attempt per escalation. Input/output tokens and time can
+differ, so these costs are reported separately.
 
-- `reports/draft_report.md` — the report structure with TODOs for every
-  unsupported claim.
-- `reports/expectations_audit.md` — each expected claim next to the evidence
-  available today and the wording to use until it is measured.
-- `reports/results.md` — E1–E7 status tables (all "not measured").
+For E7, two raters independently fill in their assigned CSV under
+`reports/private_runs/e7/`. Score each dimension from 1 through 5.
+For correctness, 1 means contradicted by the supplied evidence, 3 means
+partly supported and 5 means fully supported. For clarity, use 1 for
+uninterpretable, 3 for understandable with effort and 5 for clear on first
+reading. For usefulness, use 1 for inapplicable advice, 3 for a plausible
+but incomplete action and 5 for a specific action justified by the case.
+After both sheets are complete, `make e7-ratings` computes linearly weighted
+Cohen's kappa and case-bootstrap intervals for the three dimensions.
+
+Monetary cost is unmeasured because the owner has no applicable unit price.
+The resource-cost comparison uses original generation tokens and measured time.

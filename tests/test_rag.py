@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from src.config import PROJECT_ROOT, load_config
@@ -135,3 +136,16 @@ def test_committed_kb_artifacts_contain_no_absolute_paths() -> None:
         payload = json.loads(path.read_text(encoding="utf-8"))
         for key in keys:
             assert not Path(payload[key]).is_absolute(), (name, key)
+def test_diverse_serving_keeps_highest_passage_per_identifier() -> None:
+    from src.rag.retriever import KnowledgeRetriever
+
+    retriever = KnowledgeRetriever.__new__(KnowledgeRetriever)
+    retriever.config = load_config()
+    retriever.config.rag.serving_mode = "dense_unique"
+    retriever.documents = [
+        {"text": "first", "technique_id": "T1498"},
+        {"text": "second", "technique_id": "T1498"},
+        {"text": "third", "technique_id": "T1046"},
+    ]
+    retriever._dense_scores = lambda query: np.array([1.0, .9, .8])
+    assert [r["text"] for r in retriever.retrieve("flow", k=2)] == ["first", "third"]

@@ -124,3 +124,11 @@ e1 e2 e3 e4 e5 e6 e7:
 .PHONY: kb-compare
 kb-compare:
 	@$(VENV_PY) -m src.rag.compare_embeddings --config $(CONFIG) --model-path "$(EMBEDDING_PATH)" --chunk-sizes $(CHUNK_SIZES)
+
+.PHONY: tier1-class-results
+tier1-class-results:
+	@$(VENV_PY) -m src.eval.benchmark_summary --config $(CONFIG)
+
+.PHONY: e7-ratings
+e7-ratings:
+	@$(VENV_PY) -m src.eval.rater_agreement --config $(CONFIG)
