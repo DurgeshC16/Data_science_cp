@@ -1203,3 +1203,26 @@ documentation for all objectives.
 ### Verification
 - Reproduce with make preprocess-cicids2017, make test and make lint.
 - Post-change suite 176 passed. Both make lint and git diff --check passed. The path and credential scan of added lines returned no matches.
+
+## Retrieval evaluation and local backend checkpoint (2026-11-28)
+
+### Done
+- Rebuilt the index including one OpenSSL-sourced CVE entry. Generated attack_lookup_review.csv and retrieval_query_review.csv under reports with blank review fields.
+- Compared dense and hybrid rankings plus a variant of each that keeps one result per identifier from the top 20 candidates. Stratified the original 60 queries by source label with seed 42. Only development results selected the variant.
+- Downloaded the configured llama3.1:8b tag and verified local generation. Added optional per-flow sample export and seeded Ollama generation. Raw samples and benchmark checkpoints are excluded from git.
+
+### Decisions
+- Use the existing query wording unchanged. Source labels only stratify the split. They must never stand in for a model prediction.
+- Keep monetary cost unmeasured until a price is supplied. Keep the served retrieval settings separate from this provisional comparison.
+
+### Metrics
+- The index contains 1,134 chunks, 706 unique technique IDs and one CVE. See data/kb/attack_source.json.
+- Dense retrieval with technique deduplication won on development Recall@3 (7/30, bootstrap 95% CI 0.10 to 0.40). Held-out Recall@3 was 4/30 (0.0333 to 0.2667), below the project threshold. See reports/retrieval_eval.json for configurations and row indices.
+- Local backend connectivity probe returned OK, 12 input tokens, 2 output tokens, server-reported duration 0.783 s. Single warm call, no interval. Real-flow LLM quality not measured at this checkpoint.
+
+### Open issues
+- Query and ATT&CK review outstanding. The historical evaluation exposed whole-pool aggregate results. This split is provisional and alternate embedding models and chunk sizes have not been evaluated.
+- First Tier-1 attempt stopped at XGBoost allocation failure. The resumed process reused the RF tuning checkpoint and completed binary XGBoost tuning.
+
+### Verification
+- make kb-build, make test (176 passed), make lint. Reproduce the selection scripts with make select-model and make select-gate after their source reports exist.

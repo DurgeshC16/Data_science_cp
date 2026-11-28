@@ -105,3 +105,9 @@ demo:
 clean:
 	@rm -rf $(VENV) .pytest_cache .ruff_cache
 	@find . -name '__pycache__' -type d -prune -exec rm -rf {} +
+
+.PHONY: select-model select-gate
+select-model:
+	@$(VENV_PY) -m src.eval.promote model --config $(CONFIG)
+select-gate:
+	@$(VENV_PY) -m src.eval.promote gate --config $(CONFIG)

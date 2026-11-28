@@ -164,6 +164,7 @@ class CascadePipeline:
         self.config = config or load_config()
         self.model = model
         self.calibrator = calibrator
+        self.sample_dir: Path | None = None
         self.processed_input = False
         self.preprocessor = preprocessor
         self.shap_explainer = shap_explainer
@@ -391,7 +392,6 @@ class CascadePipeline:
             local["failure"] = True
             local["fallback"] = True
             local["error"] = f"{type(error).__name__}: {error}"
-            static_id = _static_technique_id(item["tier1_label"], self.attack_lookup)
             evidence = [
                 evidence_id
                 for passage in passages
@@ -405,7 +405,7 @@ class CascadePipeline:
                     f"Tier 1 classified it as {item['tier1_label']}. "
                     "A human analyst should review the flow and available evidence before action."
                 ),
-                attack_technique=static_id,
+                attack_technique=None,
                 confidence=float(item["confidence"]),
                 recommended_action="Review the flow, Tier-1 verdict, and retrieved evidence manually.",
                 evidence_used=evidence,
@@ -525,6 +525,10 @@ class CascadePipeline:
                 self._stats["fallbacks"] += int(details.get("fallback", False))
                 self._stats["cache_hits"] += int(details.get("cache_hit", False))
                 run: Tier2Run | None = details.get("run")
+                if run is not None and self.sample_dir is not None:
+                    from src.tier2.validate import save_tier2_sample
+
+                    save_tier2_sample(run, record.flow_id, self.sample_dir)
                 if run is not None and not run.cache_hit:
                     self._stats["llm_calls"] += run.attempts
                     for metric in run.call_metrics:

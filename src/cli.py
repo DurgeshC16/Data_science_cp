@@ -20,6 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
     run_parser = subparsers.add_parser("run", help="score a CSV with the full cascade")
+    run_parser.add_argument("--samples-dir", type=Path, help="save local raw and validated Tier-2 outputs")
     run_parser.add_argument("--processed", action="store_true", help="score a preprocessed parquet split")
     run_parser.add_argument("--input", required=True, type=Path)
     run_parser.add_argument("--gate-profile", default="p10")
@@ -47,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
             config=config,
             tier2_concurrency=args.concurrency,
         )
+        pipeline.sample_dir = args.samples_dir
         pipeline.processed_input = args.processed
         if args.processed:
             batches = pq.ParquetFile(args.input).iter_batches(batch_size=batch_size)

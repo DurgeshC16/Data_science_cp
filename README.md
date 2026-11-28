@@ -111,22 +111,14 @@ Derived from the limitations of 15 base papers (see
 
 ## Project status
 
-_As of 2026-11-14 (details: [docs/14_project_status_and_roadmap.md](docs/14_project_status_and_roadmap.md))._
+CICIDS2017 preprocessing produced 69 model features and 47 zero-day flows. The
+Tier-1 benchmark supports checkpointed tuning and final fits. The selected
+serving task is multiclass tree classification. Local generation with the
+configured Ollama model has been verified. [Progress log](docs/PROGRESS.md)
 
-| Component | Status |
-| --- | --- |
-| Data loading, EDA, preprocessing (CICIDS2017) | ✅ run on full data — 2,830,743 rows → 2,522,362 after cleaning, 70 features, 47 zero-day rows |
-| ATT&CK knowledge base | ✅ built — 1,133 chunks, 706 techniques (ATT&CK v20.0) |
-| Tier-1 benchmark | 🟡 code complete; real run was interrupted — **no benchmark report yet** |
-| Calibration and gate | 🟡 code complete; waiting on the benchmark |
-| Tier-2 LLM | 🟡 code complete and mock-tested; Ollama not set up |
-| Cascade, CLI, demo | 🟡 code complete; real run waits on the steps above |
-| Experiments E1–E7 | ⬜ not implemented; all results **not measured** |
-| Tests / lint | ✅ 169 passed / ruff clean |
-
-The only measured evaluation so far is a provisional retrieval check on 60
-unreviewed queries (dense Recall@3 = 0.15, `reports/retrieval_eval.md`). It is
-not evidence for detection quality.
+Held-out Recall@3 was 4/30 on unreviewed retrieval queries. Cascade accuracy,
+equal-cost gating benefit and human-rated usefulness require additional evidence.
+[Research results](reports/results.md)
 
 ## Repository structure
 

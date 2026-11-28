@@ -1,0 +1,11 @@
+source_label,proposed_id,technique_name,source,decision,reviewed_ids,rationale,reviewer_code
+Normal,,,,,,,
+DoS,T1498,Network Denial of Service,https://attack.mitre.org/techniques/T1498/,,,,
+DDoS,T1498,Network Denial of Service,https://attack.mitre.org/techniques/T1498/,,,,
+PortScan/Recon,T1046,Network Service Discovery,https://attack.mitre.org/techniques/T1046/,,,,
+BruteForce,T1110,Brute Force,https://attack.mitre.org/techniques/T1110/,,,,
+WebAttack,,,,,,,
+Botnet/Mirai,,,,,,,
+Spoofing,,,,,,,
+Infiltration,,,,,,,
+Other,,,,,,,

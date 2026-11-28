@@ -1,4 +1,4 @@
-# Experiment results — blocked pending real data and validated artifacts
+# Experiment results — research evaluation
 
 **Status:** no requested E1–E7 experiment was run. All experiment metrics below
 are **not measured**; this is a blocker/status report, not evidence for or against
@@ -8,8 +8,8 @@ the cascade claims. No synthetic results are substituted.
 
 | Task | Tier-1 only precision / recall / F1 | Full cascade precision / recall / F1 | Status |
 | --- | --- | --- | --- |
-| Binary | not measured | not measured | No labeled held-out flows or trained artifacts |
-| Multiclass | not measured | not measured | No labeled held-out flows or trained artifacts |
+| Binary | not measured | not measured | Awaiting final benchmark and fitted cascade |
+| Multiclass | not measured | not measured | Awaiting final benchmark and fitted cascade |
 
 The requested Tier-2-to-label conventions (including `Needs Human Review`
 counted as flagged) have not been evaluated.
@@ -52,7 +52,7 @@ claim is therefore **not established**.
 | Unseen-class escalation rate | not measured |
 | Tier-2 verdict quality on unseen classes | not measured |
 
-There is no measured zero-day holdout or fitted model.
+Preprocessing produced 47 held-out flows. [Split summary](split_summary.json)
 
 ## E6 — ATT&CK mapping
 
@@ -72,13 +72,9 @@ There is no measured zero-day holdout or fitted model.
 | Correctness / clarity / usefulness ratings | not measured |
 | Inter-rater agreement | not measured |
 
-## Required to proceed
+## Measured retrieval
 
-- Download CICIDS2017 MachineLearningCVE CSVs into `data/raw/cicids2017/` as
-  described in the earlier blocked entry in `docs/PROGRESS.md`.
-- Run the real data pipeline to produce processed test/zero-day splits and
-  benchmark, calibration, gate and Tier-1 model artifacts.
-- Start Ollama with a configured model for Tier-2 experiments; human-review the
-  ATT&CK lookup before using it as ground truth.
-- Configure the applicable GPU-hour or token price assumptions before reporting
-  estimated costs.
+The best development variant retained one passage per technique from the top
+20 dense candidates. Recall@3 was 7/30 on development and 4/30 on held-out
+queries (13.3%, bootstrap 95% CI 3.3 to 26.7%). All labels await human review.
+[Retrieval evaluation](retrieval_eval.json)

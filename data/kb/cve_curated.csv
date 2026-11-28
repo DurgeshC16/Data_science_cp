@@ -1,4 +1,2 @@
-cve_id,description,affected_product,related_attack_class
-EXAMPLE-DO-NOT-USE,EXAMPLE ONLY — replace with a description copied from a cited authoritative source,EXAMPLE ONLY — replace with a sourced affected product,EXAMPLE ONLY — replace with a reviewed unified label
-EXAMPLE-DO-NOT-USE,EXAMPLE ONLY — replace with a description copied from a cited authoritative source,EXAMPLE ONLY — replace with a sourced affected product,EXAMPLE ONLY — replace with a reviewed unified label
-EXAMPLE-DO-NOT-USE,EXAMPLE ONLY — replace with a description copied from a cited authoritative source,EXAMPLE ONLY — replace with a sourced affected product,EXAMPLE ONLY — replace with a reviewed unified label
+cve_id,description,affected_product,related_attack_class,source_url
+CVE-2014-0160,Heartbleed can expose process memory through heartbeat processing in affected TLS implementations.,OpenSSL 1.0.1 through 1.0.1f,,https://openssl-library.org/news/vulnerabilities/#CVE-2014-0160

@@ -109,6 +109,7 @@ class OllamaBackend(LLMBackend):
                     "format": "json",
                     "options": {
                         "temperature": self.temperature,
+                        "seed": self.config.seed,
                         "num_predict": self.max_tokens,
                     },
                 },

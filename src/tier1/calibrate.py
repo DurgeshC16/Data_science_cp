@@ -63,6 +63,7 @@ from src.config import PROJECT_ROOT, Config, load_config  # noqa: E402
 from src.data.preprocess import SPLIT_NAMES  # noqa: E402
 from src.tier1.train import (  # noqa: E402
     TrainedModel,
+    _git_commit,
     load_processed_splits,
     read_benchmark_runs,
     resolve_report_path,
@@ -638,6 +639,7 @@ def run_calibration(
         )
 
     report: dict[str, Any] = {
+        "git_commit": _git_commit(), "config": config.model_dump(mode="json"),
         "dataset": dataset,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "method": method,

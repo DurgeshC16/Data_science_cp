@@ -8,7 +8,7 @@ marked TODO rather than inferred from tests or synthetic fixtures.
 
 Cascade-XID has code for leakage-safe data preprocessing, Tier-1 model
 benchmarking, probability calibration, a confidence gate, Tier-1 Tree SHAP for
-binary tree models, static ATT&CK candidate lookup, a local ATT&CK retrieval
+binary and multiclass tree models, static ATT&CK candidate lookup, a local ATT&CK retrieval
 index, strict Tier-2 output validation, and batch/streaming cascade orchestration.
 See `src/data/`, `src/tier1/`, `src/gate/`, `src/explain/`, `src/rag/`,
 `src/tier2/`, and `src/pipeline/cascade.py`.
@@ -20,11 +20,9 @@ semantics is appropriate for the final report.
 
 ## Experimental Setup
 
-The configured split is train/validation/calibration/test, and the implemented
-training/calibration/gate stages use their configured disjoint splits
-(`configs/config.yaml`). TODO: record the real dataset version, row counts,
-selected model, fitted calibration method, gate profile, software versions,
-hardware, and run commit after a real experiment run.
+CICIDS2017 yielded 69 features, 1,513,389 training rows, 252,231 validation
+rows, 252,232 calibration rows and 504,463 test rows. The separate zero-day
+holdout contains 47 flows. [Split summary](split_summary.json)
 
 The local ATT&CK source metadata records ATT&CK v20.0 (`data/kb/attack_source.json`,
 `reports/retrieval_eval.json`). The retrieval evaluation currently uses an
@@ -41,13 +39,12 @@ table and reasons are in `reports/results.md`.
 
 ### Retrieval
 
-The existing provisional retrieval evaluation reports dense Recall@1/3/5 of
-0.0333/0.1500/0.3667 and MRR of 0.1225; hybrid Recall@1/3/5 of
-0.0000/0.1000/0.1500 and MRR of 0.0544 (`reports/retrieval_eval.json`). The
-query rows and expected mappings all require human review, so these measurements
-are not validated retrieval-quality claims. Dense Recall@3 is below the
-configured acceptance threshold, and the report flags it with suggested fixes
-(`reports/retrieval_eval.json`).
+Four retrieval variants were compared on 30 development queries. Ranking the
+top 20 dense candidates and retaining one passage per technique achieved 7/30
+Recall@3 (23.3%, bootstrap 95% CI 10.0 to 40.0%). With that choice frozen, it
+achieved 4/30 on held-out queries (13.3%, 95% CI 3.3 to 26.7%). All expected
+labels await review. The historical evaluation had already reported aggregate
+performance across this query pool. [Retrieval evaluation](retrieval_eval.json)
 
 ### ATT&CK mapping and human evaluation
 
@@ -69,30 +66,10 @@ negative findings, after the held-out experiments are run.
 
 ## Threats to Validity and Limitations
 
-- No real raw dataset, processed test split, Tier-1 benchmark, or gate report is
-  currently available (`reports/results.md`).
-- The provisional ATT&CK mapping and retrieval queries require human review
-  (`configs/attack_lookup.yaml`, `data/kb/retrieval_eval.csv`).
-- No curated CVE records are in the current knowledge index; example rows in
-  `data/kb/cve_curated.csv` are placeholders.
-- Current SHAP support is binary Random Forest/XGBoost only; multiclass or MLP
-  escalations fall back to human review (`docs/PROGRESS.md`).
-- A local real-model run and human evaluation have not been performed
-  (`docs/PROGRESS.md`, `reports/results.md`).
-- TODO: add measured hardware/runtime, sampling uncertainty, label quality,
-  data-shift and cost assumptions after conducting the experiments.
-
-## Future Work
-
-1. Download and document the real dataset, then produce leakage-safe splits and
-   fitted Tier-1/calibration/gate artifacts.
-2. Human-review ATT&CK mappings and retrieval evaluation rows; curate sourced
-   CVE notes.
-3. Implement and run E1–E7 with sample-cap enforcement and bootstrap intervals.
-4. Include the equal-cost random-escalation control; if confidence gating does
-   not beat it, report that negative result and revise the central claim.
-5. Run the local model and export the human-rating kit only from actual
-   escalated cases.
+- This is a research prototype. CICIDS2017 labels and capture-specific ports limit external validity.
+- The zero-day split contains 47 flows. Port shortcut sensitivity remains unmeasured.
+- ATT&CK accuracy requires reviewed mappings and query labels. The KB contains one sourced CVE record. [Corpus metadata](../data/kb/attack_source.json)
+- Tier-2 flow quality, GPU-hour cost and human ratings remain unmeasured.
 
 ## References
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import logging
 import math
@@ -290,19 +291,45 @@ def evaluate_retrieval(config: Config) -> dict[str, Any]:
         for row in _read_eval_rows(query_path, config)
     ]
     retriever = KnowledgeRetriever(config)
-    results = {
-        mode: [retriever.retrieve(row["query"], k=5, mode=mode) for row in queries]
-        for mode in ("dense", "hybrid")
-    }
-    metrics = {
-        mode: _metric_summary(queries, ranked)
-        for mode, ranked in results.items()
-    }
-    recall3 = metrics["dense"]["recall_at_3"]
+    # The source labels stratify the split only. They are unavailable at query time.
+    from sklearn.model_selection import train_test_split
+
+    dev, held = train_test_split(
+        np.arange(len(queries)), test_size=0.5,
+        stratify=[q["source_label"] for q in queries], random_state=config.seed,
+    )
+    def rank(indices: Sequence[int], mode: str) -> dict[str, Any]:
+        subset = [queries[i] for i in indices]
+        ranked = []
+        for row in subset:
+            # Request a deeper pool for the technique-diversity reranker.
+            diversify = mode.endswith("_unique")
+            found = retriever.retrieve(
+                row["query"], k=20 if diversify else 5, mode=mode.split("_")[0]
+            )
+            if diversify:
+                unique = {}
+                for passage in found:
+                    key = passage.get("technique_id") or passage.get("cve_id")
+                    unique.setdefault(key, passage)
+                found = list(unique.values())
+            ranked.append(found[:5])
+        summary = _metric_summary(subset, ranked)
+        row_recall = [_metric_summary([q], [r])["recall_at_3"] for q, r in zip(subset, ranked)]
+        rng = np.random.default_rng(config.seed)
+        draws = rng.choice(row_recall, (config.eval.bootstrap_resamples, len(subset))).mean(axis=1)
+        tail = (1 - config.eval.confidence_level) / 2
+        summary["recall_at_3_ci"] = np.quantile(draws, [tail, 1-tail]).tolist()
+        return summary
+
+    metrics = {mode: rank(dev, mode) for mode in ("dense", "hybrid", "dense_unique", "hybrid_unique")}
+    winner = max(metrics, key=lambda mode: (metrics[mode]["recall_at_3"], metrics[mode]["mrr"]))
+    held_metrics = rank(held, winner)
+    recall3 = held_metrics["recall_at_3"]
     if recall3 < 0.7:
         warning = {
             "flagged": True,
-            "reason": "dense Recall@3 is below 0.70",
+            "reason": "held-out Recall@3 is below 0.70",
             "suggested_fixes": [
                 "Review expected technique IDs and query wording with a human; all supplied rows are explicitly unverified.",
                 "Add sourced ATT&CK detection guidance or curated CVE passages relevant to the query vocabulary.",
@@ -331,8 +358,18 @@ def evaluate_retrieval(config: Config) -> dict[str, Any]:
             "hybrid_alpha": config.rag.hybrid_alpha,
         },
         "evaluation_queries": _display_path(query_path),
+        "query_sha256": hashlib.sha256(query_path.read_bytes()).hexdigest(),
+        "index_sha256": hashlib.sha256(retriever.index_path.read_bytes()).hexdigest(),
+        "bootstrap_resamples": config.eval.bootstrap_resamples,
+        "confidence_level": config.eval.confidence_level,
         "all_queries_need_human_review": True,
         "metrics": metrics,
+        "metrics_split": "development",
+        "selected_mode": winner,
+        "held_out": held_metrics,
+        "split_seed": config.seed,
+        "dev_row_indices": dev.tolist(),
+        "held_out_row_indices": held.tolist(),
         "dense_recall_at_3_warning": warning,
         "definitions": {
             "recall_at_k": "fraction of each row's expected IDs appearing in top-k results, averaged over rows",
@@ -351,7 +388,7 @@ def evaluate_retrieval(config: Config) -> dict[str, Any]:
         f"- Embedding model: `{report['embedding_model']}`",
         f"- Evaluation queries: {len(queries)} (all require human review)",
         "",
-        "| Mode | Recall@1 | Recall@3 | Recall@5 | MRR |",
+        "| Development mode | Recall@1 | Recall@3 | Recall@5 | MRR |",
         "| --- | ---: | ---: | ---: | ---: |",
     ]
     for mode, values in metrics.items():
@@ -359,8 +396,9 @@ def evaluate_retrieval(config: Config) -> dict[str, Any]:
             f"| {mode} | {values['recall_at_1']:.4f} | {values['recall_at_3']:.4f} "
             f"| {values['recall_at_5']:.4f} | {values['mrr']:.4f} |"
         )
+    markdown.extend(["", f"Held-out {winner} Recall@3: {recall3:.4f} on {len(held)} unreviewed queries."])
     if warning["flagged"]:
-        markdown.extend(["", "## Flag: dense Recall@3 below 0.70", ""])
+        markdown.extend(["", "## Flag: held-out Recall@3 below 0.70", ""])
         markdown.extend(f"- {item}" for item in warning["suggested_fixes"])
     else:
         markdown.extend(["", "All metric values are from the measured index/query run."])

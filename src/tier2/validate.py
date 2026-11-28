@@ -278,6 +278,10 @@ def validate_answer(
                 raise ValueError("attack_technique_not_in_retrieved_passages")
             warnings.append("attack_technique_not_in_retrieved_passages")
 
+    if require_grounded_ids:
+        emitted = set(_ATTACK_IN_TEXT_RE.findall(answer.explanation + " " + answer.recommended_action))
+        if not emitted.issubset(_cited_attack_ids(passages).intersection(known_techniques)):
+            raise ValueError("ungrounded ATT&CK ID in generated text")
     supplied_numbers = _input_numeric_values(flow, shap_features)
     hallucinated_numbers = {
         _normalize_number(found)
@@ -413,6 +417,7 @@ class Tier2Explainer:
             "index": self._index_digest,
             "verdict": tier1_verdict,
             "temperature": self.config.llm.temperature,
+            "seed": self.config.seed,
             "max_tokens": self.config.llm.max_tokens,
             "require_grounded_ids": self.config.llm.require_grounded_ids,
             "max_retries": self.config.llm.max_retries,
