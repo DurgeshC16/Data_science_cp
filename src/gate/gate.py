@@ -34,6 +34,7 @@ enabled, ``make calibrate-<dataset>``. Without them the command exits 1.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import sys
@@ -124,11 +125,21 @@ def uncertainty_scores(
     }
 
 
+def flow_tie_scores(flow_ids: Sequence[str], seed: int) -> np.ndarray:
+    """Return reproducible uniform tie scores for stable flow IDs and a configured seed."""
+    return np.fromiter(
+        (int.from_bytes(hashlib.blake2b(f"{seed}:{key}".encode(), digest_size=8).digest(), "big")
+         / 2**64 for key in flow_ids), dtype=float,
+    )
+
+
 def escalate_mask(
     max_probability: np.ndarray,
     entropy: np.ndarray,
     max_prob_threshold: float,
     entropy_threshold: float,
+    tie_scores: np.ndarray | None = None,
+    tie_cutoff: float = -1.0,
 ) -> np.ndarray:
     """Return the escalation mask for the OR policy.
 
@@ -145,7 +156,11 @@ def escalate_mask(
     uncertainty = np.asarray(entropy, dtype=float)
     if top.shape != uncertainty.shape:
         raise ValueError("max_probability and entropy must have the same shape")
-    return (top < float(max_prob_threshold)) | (uncertainty > float(entropy_threshold))
+    mask = (top < max_prob_threshold) | (uncertainty > entropy_threshold)
+    if tie_scores is not None:
+        boundary = (top == max_prob_threshold) | (uncertainty == entropy_threshold)
+        mask |= boundary & (tie_scores <= tie_cutoff)
+    return mask
 
 
 def escalation_rate(mask: np.ndarray) -> float:
@@ -160,6 +175,7 @@ def fit_thresholds(
     target_min: float,
     target_max: float,
     grid_steps: int = 101,
+    tie_scores: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Fit gate thresholds on the designated split by quantile search.
 
@@ -211,9 +227,17 @@ def fit_thresholds(
         levels, prob_thresholds, entropy_thresholds
     ):
         mask = escalate_mask(top, uncertainty, prob_threshold, entropy_threshold)
+        cutoff = -1.0
+        if tie_scores is not None:
+            tied = ~mask & ((top == prob_threshold) | (uncertainty == entropy_threshold))
+            count = min(int(tied.sum()), round(len(mask) * level) - int(mask.sum()))
+            if count > 0:
+                cutoff = float(np.partition(tie_scores[tied], count - 1)[count - 1])
+                mask |= tied & (tie_scores <= cutoff)
         rate = escalation_rate(mask)
         sweep.append(
             {
+                "tie_cutoff": cutoff,
                 "level": float(level),
                 "max_prob_threshold": float(prob_threshold),
                 "entropy_threshold": float(entropy_threshold),
@@ -229,6 +253,7 @@ def fit_thresholds(
                     "max_prob_threshold": float(prob_threshold),
                     "entropy_threshold": float(entropy_threshold),
                     "achieved_rate": rate,
+                    "tie_cutoff": cutoff,
                     "level": float(level),
                 }
                 best_gap = gap
@@ -491,6 +516,7 @@ def run_gate(
             config.gate.target_escalation_rate_min,
             config.gate.target_escalation_rate_max,
             config.gate.grid_steps,
+            flow_tie_scores(split_data.frames[fit_split]["flow_id"], config.seed),
         )
 
         def _gate_report(frame: pd.DataFrame, labels: Sequence[str]) -> dict[str, Any]:
@@ -501,8 +527,15 @@ def run_gate(
                 scores["entropy"],
                 thresholds["max_prob_threshold"],
                 thresholds["entropy_threshold"],
+                flow_tie_scores(frame["flow_id"], config.seed), thresholds["tie_cutoff"],
             )
             report = evaluate_gate(probabilities, labels, model.labels, mask)
+            # Resampling counts from the empirical distribution is the row bootstrap
+            # for a Bernoulli statistic, without allocating a flows-by-draws matrix.
+            rng = np.random.default_rng(config.seed)
+            tail = (1 - config.eval.confidence_level) / 2
+            draws = rng.binomial(len(mask), mask.mean(), config.eval.bootstrap_resamples)
+            report["escalation_rate_ci"] = np.quantile(draws / len(mask), [tail, 1 - tail]).tolist()
             report["entropy_mean"] = float(scores["entropy"].mean())
             report["max_probability_mean"] = float(scores["max_probability"].mean())
             return report

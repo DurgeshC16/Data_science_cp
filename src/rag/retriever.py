@@ -185,6 +185,8 @@ class KnowledgeRetriever:
         positions = np.argsort(scores)[::-1][: min(k, len(self.documents))]
         output: list[dict[str, Any]] = []
         for position in positions:
+            if scores[position] < self.config.rag.min_score:
+                continue
             document = self.documents[int(position)]
             output.append(
                 {

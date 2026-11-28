@@ -11,8 +11,8 @@
       "WebAttack": 168.11697400577648
     },
     "cleaning": {
-      "columns_in": 79,
-      "columns_out": 71,
+      "columns_in": 78,
+      "columns_out": 70,
       "constant_columns_dropped": [
         "bwd_psh_flags",
         "bwd_urg_flags",
@@ -68,8 +68,8 @@
       }
     },
     "dropped_columns": [],
-    "git_commit": "b685741a5e7a17fa0fe10b308cbc9e209acc1821",
-    "n_features": 70,
+    "git_commit": "f859cb0e829cfa8a1f18163c4de620044116870f",
+    "n_features": 69,
     "rows": {
       "calibration": 252232,
       "test": 504463,

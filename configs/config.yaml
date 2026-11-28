@@ -95,6 +95,7 @@ tier1:
   # single-flow latency measured with n_jobs=-1 is all worker start-up.
   inference_n_jobs: 1
   optuna:
+    train_sample_cap: 50000   # seeded stratified training subset during tuning only
     n_trials: 20              # per (task, family), on validation macro-F1
     time_budget_seconds: 600  # hard wall-clock bound per (task, family)
   selection:
@@ -150,8 +151,6 @@ gate:
   entropy_base: natural          # natural | bits
 
 shap:
-  background_samples: 200
-  max_display_features: 10
   top_k_features: 3
   benchmark_calls: 100
   benchmark_warmup_calls: 10
@@ -173,7 +172,7 @@ rag:
   retrieval_report_path: reports/retrieval_eval.json
 
 llm:
-  backend: ollama             # ollama | llamacpp
+  backend: ollama
   base_url: http://localhost:11434
   model: llama3.1:8b          # any local open-weight model served by the backend
   temperature: 0.0

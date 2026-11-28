@@ -114,3 +114,12 @@ def test_explainer_benchmark_reports_per_flow_latency() -> None:
     assert timing["warmup_calls"] == 1
     assert timing["median_ms"] > 0.0
     assert timing["p95_ms"] > 0.0
+
+def test_multiclass_shap_explains_winning_class() -> None:
+    model, train = _tree_model()
+    model.labels = ["first", "second", "third"]
+    model.estimator.fit(train.to_numpy(), [0, 0, 1, 1, 2, 2])
+    row = train.iloc[[-1]]
+    label = model.predict(row)[0]
+    explainer = Tier1TreeExplainer(model, fit_training_percentiles(train, model.feature_columns))
+    assert explainer.explain(row)[0]["direction"] == f"toward {label}"

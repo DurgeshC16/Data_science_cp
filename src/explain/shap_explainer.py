@@ -159,13 +159,7 @@ def _class_shap_values(values: Any, class_index: int, n_features: int) -> np.nda
 
 
 class Tier1TreeExplainer:
-    """Cached Tree SHAP wrapper for a binary tree-based Tier-1 model.
-
-    Direction is defined by the signed SHAP contribution to the model's
-    ``Attack`` output: positive means toward Attack; negative means toward
-    Normal. The current implementation deliberately rejects MLP and
-    multiclass models rather than assigning an ambiguous direction.
-    """
+    """Explain a class score from a fitted Tier-1 tree ensemble."""
 
     def __init__(
         self,
@@ -176,24 +170,21 @@ class Tier1TreeExplainer:
         """Create an explainer and validate the model contract.
 
         Args:
-            model: fitted binary RF or XGBoost ``TrainedModel``.
+            model: fitted RF or XGBoost ``TrainedModel``.
             percentiles: training-only feature cut points.
             dictionary: optional loaded feature dictionary.
 
         Raises:
-            ValueError: if the model is not a supported binary tree model.
+            ValueError: if the model is not a supported tree model.
         """
         if model.family not in {"random_forest", "xgboost"}:
             raise ValueError("TreeExplainer supports random_forest or xgboost, not this model")
-        if set(model.labels) != {"Normal", "Attack"}:
-            raise ValueError("directional explanations currently require binary Normal/Attack labels")
         if not model.feature_columns:
             raise ValueError("model feature_columns must not be empty")
         self.model = model
         self.percentiles = percentiles
         self.dictionary = dictionary or load_feature_dictionary()
         self._explainer = _cached_explainer(model.estimator)
-        self.attack_index = model.labels.index("Attack")
 
     def explain(
         self,
@@ -227,9 +218,15 @@ class Tier1TreeExplainer:
             raise ValueError(f"flow is missing model features: {missing}")
         ordered = frame[self.model.feature_columns].apply(pd.to_numeric, errors="raise")
         values = self._explainer.shap_values(ordered.to_numpy(dtype=float))
+        binary = set(self.model.labels) == {"Normal", "Attack"}
+        label = "Attack" if binary else str(self.model.predict(ordered)[0])
+        class_index = self.model.labels.index(label)
         contributions = _class_shap_values(
-            values, self.attack_index, len(self.model.feature_columns)
+            values, class_index, len(self.model.feature_columns)
         )
+        if self.model.family == "xgboost" and np.ndim(values) == 2 and class_index == 0:
+            contributions = -contributions
+        negative = "toward Normal" if binary else f"away from {label}"
         row = ordered.iloc[0]
         records = [
             {
@@ -238,9 +235,9 @@ class Tier1TreeExplainer:
                 "value_words": verbalize_feature_value(
                     name, float(row[name]), self.percentiles, self.dictionary
                 ),
-                "direction": "toward Attack"
+                "direction": f"toward {label}"
                 if contributions[index] > 0
-                else "toward Normal"
+                else negative
                 if contributions[index] < 0
                 else "neutral",
                 "shap_value": float(contributions[index]),

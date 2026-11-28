@@ -238,6 +238,7 @@ def validate_answer(
     tier1_verdict: str,
     known_techniques: dict[str, str],
     prompt_version: str = PROMPT_VERSION,
+    require_grounded_ids: bool = True,
 ) -> ValidatedTier2Output:
     """Parse strict JSON and apply KB, retrieval-grounding, and value checks.
 
@@ -273,6 +274,8 @@ def validate_answer(
                 f"ATT&CK name for {technique.id} must match KB name {canonical_name!r}"
             )
         if technique.id not in _cited_attack_ids(passages):
+            if require_grounded_ids:
+                raise ValueError("attack_technique_not_in_retrieved_passages")
             warnings.append("attack_technique_not_in_retrieved_passages")
 
     supplied_numbers = _input_numeric_values(flow, shap_features)
@@ -342,6 +345,11 @@ class Tier2Explainer:
         self.cache_path = cache_path or _resolve(self.config.llm.cache_path)
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)
         self._cache_lock = threading.RLock()
+        index = _resolve(self.config.rag.index_path)
+        self._index_digest = None
+        if index.is_file():
+            with index.open("rb") as handle:
+                self._index_digest = hashlib.file_digest(handle, "sha256").hexdigest()
 
     def _read_cache(self) -> dict[str, Any]:
         """Read the JSON result cache, treating missing files as empty."""
@@ -397,7 +405,20 @@ class Tier2Explainer:
         Returns:
             Raw response(s), strict parsed output, model provenance and telemetry.
         """
-        cache_key = make_cache_key(flow, prompt_version, self.backend.model_name)
+        prompt = build_prompt(flow, shap_features, passages, prompt_version)
+        context = {
+            "prompt": prompt,
+            "passages": passages,
+            "shap_features": shap_features,
+            "index": self._index_digest,
+            "verdict": tier1_verdict,
+            "temperature": self.config.llm.temperature,
+            "max_tokens": self.config.llm.max_tokens,
+            "require_grounded_ids": self.config.llm.require_grounded_ids,
+            "max_retries": self.config.llm.max_retries,
+            "known_techniques": known_techniques,
+        }
+        cache_key = make_cache_key(context, prompt_version, self.backend.model_name)
         cache = self._read_cache()
         cached = cache.get(cache_key)
         if cached is not None:
@@ -416,7 +437,6 @@ class Tier2Explainer:
             if known_techniques is not None
             else load_attack_technique_names(self.config)
         )
-        prompt = build_prompt(flow, shap_features, passages, prompt_version)
         raw_outputs: list[str] = []
         call_metrics: list[dict[str, Any]] = []
         parsed_output: dict[str, Any] | None = None
@@ -443,6 +463,7 @@ class Tier2Explainer:
                     passages=passages,
                     tier1_verdict=tier1_verdict,
                     known_techniques=techniques,
+                    require_grounded_ids=self.config.llm.require_grounded_ids,
                     prompt_version=prompt_version,
                 ).model_dump(mode="json")
                 break

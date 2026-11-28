@@ -216,3 +216,13 @@ def test_gate_profile_selects_nearest_fitted_sweep_rate() -> None:
 
     assert thresholds["achieved_fit_rate"] == 0.10
     assert thresholds["max_prob_threshold"] == 0.7
+
+def test_processed_input_requires_exact_feature_list() -> None:
+    import pytest
+
+    pipeline = CascadePipeline(RoutingModel(), {}, config=load_config())
+    pipeline.processed_input = True
+    row = {"route_code": 1.5, "flow_id": "row", "binary_label": "Attack"}
+    assert pipeline._prepare_features([row])["route_code"].item() == 1.5
+    with pytest.raises(ValueError, match="processed feature order"):
+        pipeline._prepare_features([{**row, "extra": 0}])

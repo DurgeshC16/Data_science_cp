@@ -26,7 +26,7 @@ from src.explain.shap_explainer import (
     load_feature_dictionary,
     retrieval_query,
 )
-from src.gate.gate import escalate_mask, uncertainty_scores
+from src.gate.gate import escalate_mask, flow_tie_scores, uncertainty_scores
 from src.rag.retriever import KnowledgeRetriever
 from src.schema import OutputRecord
 from src.tier1.calibrate import calibrator_path as probability_calibrator_path
@@ -100,6 +100,7 @@ def select_gate_thresholds(
     return {
         "max_prob_threshold": float(selected["max_prob_threshold"]),
         "entropy_threshold": float(selected["entropy_threshold"]),
+        "tie_cutoff": float(selected.get("tie_cutoff", -1)),
         "target_rate": target,
         "achieved_fit_rate": float(selected["escalation_rate"]),
     }
@@ -163,6 +164,7 @@ class CascadePipeline:
         self.config = config or load_config()
         self.model = model
         self.calibrator = calibrator
+        self.processed_input = False
         self.preprocessor = preprocessor
         self.shap_explainer = shap_explainer
         self.retriever = retriever
@@ -224,6 +226,11 @@ class CascadePipeline:
         missing = [name for name in self.model.feature_columns if name not in frame]
         if missing:
             raise ValueError(f"input batch is missing model features: {missing}")
+        if self.processed_input:
+            features = frame.drop(columns=[FLOW_ID_COLUMN, "binary_label", "multiclass_label"], errors="ignore")
+            if list(features.columns) != self.model.feature_columns:
+                raise ValueError("processed feature order differs from fitted model")
+            return frame
         if self.preprocessor is not None:
             return self.preprocessor.transform(frame)
         return frame[[FLOW_ID_COLUMN, *self.model.feature_columns]]
@@ -330,6 +337,7 @@ class CascadePipeline:
                 protocol=str(raw_flow["protocol"]) if raw_flow.get("protocol") is not None else None,
                 service=str(raw_flow["service"]) if raw_flow.get("service") is not None else None,
             )
+            query = f"{item['tier1_label']}, {query}"
             local["retrieval_query"] = query
             if self.retriever is None:
                 raise RuntimeError("knowledge retriever is not configured")
@@ -431,6 +439,9 @@ class CascadePipeline:
 
         features = self._prepare_features(raw_rows)
         feature_frame = features[self.model.feature_columns]
+        if self.processed_input and self.preprocessor.scaler is not None:
+            restored = self.preprocessor.scaler.inverse_transform(feature_frame.to_numpy())
+            raw_rows = pd.DataFrame(restored, columns=self.model.feature_columns).to_dict("records")
         started = time.perf_counter()
         raw_probabilities = self.model.predict_proba(feature_frame)
         tier1_ms = (time.perf_counter() - started) * 1000.0
@@ -450,6 +461,7 @@ class CascadePipeline:
             scores["entropy"],
             self.gate_thresholds["max_prob_threshold"],
             self.gate_thresholds["entropy_threshold"],
+            flow_tie_scores(flow_ids, self.config.seed), self.gate_thresholds.get("tie_cutoff", -1),
         )
         gate_ms = (time.perf_counter() - started) * 1000.0
 
@@ -700,10 +712,7 @@ def load_cascade_from_artifacts(
         train_frame, model.feature_columns, dictionary
     )
     shap_explainer = None
-    if model.family in {"random_forest", "xgboost"} and set(model.labels) == {
-        "Normal",
-        "Attack",
-    }:
+    if model.family in {"random_forest", "xgboost"}:
         shap_explainer = Tier1TreeExplainer(model, percentiles, dictionary)
     retriever = KnowledgeRetriever(cfg)
     technique_names = load_attack_technique_names(cfg)

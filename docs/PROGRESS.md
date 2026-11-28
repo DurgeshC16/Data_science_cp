@@ -1179,3 +1179,27 @@ documentation for all objectives.
 
 - `ruff check src tests app` -> All checks passed.
 - `pytest` -> **172 passed** (3 new path-privacy tests), third-party warnings only.
+
+## Research continuation, Phase A (2026-11-28)
+
+### Done
+- Rebuilt CICIDS2017 splits from raw CSV after verifying and removing the duplicate header. Prior fitted models are stale.
+- Added atomic per-study and per-fit benchmark checkpoints, input fingerprint checks, validation latency, predicted-class multiclass Tree SHAP, evidence-aware caching, strict grounding retries, processed parquet input and deterministic flow-ID tie breaking.
+- Applied retrieval score filtering, removed two unused SHAP options and the unsupported backend setting. Gate reports use the configured bootstrap budget for escalation-rate intervals.
+
+### Decisions
+- Serve the validation-selected multiclass RF or XGBoost. Both expose class-specific Tree SHAP and preserve attack-family information for lookup and retrieval. MLP and binary runs remain benchmark comparisons.
+- Tune on a seeded, stratified 50,000-row training subset, retaining full validation and full final training. Persist completed studies and final fits. An interrupted in-progress fit restarts.
+- GitHub master contains all of main plus the research history. Continue on master.
+
+### Metrics
+- 2,830,743 raw rows, 308,381 duplicates removed, 69 model features. Train 1,513,389, validation 252,231, calibration 252,232, test 504,463, zero-day 47. These are complete counts. See reports/split_summary.json.
+- Baseline 172 tests passed and lint passed. Model performance and Tier-2 quality not measured in this phase.
+
+### Open issues
+- Production-path validation awaits real fitted artifacts. The split report records the pre-change HEAD because preprocessing ran before the repair commit.
+- Ollama was installed. Started the server and requested the configured model. Verified hardware is an RTX 3050 laptop GPU with 6144 MiB. No price was supplied.
+
+### Verification
+- Reproduce with make preprocess-cicids2017, make test and make lint.
+- Post-change suite 176 passed. Both make lint and git diff --check passed. The path and credential scan of added lines returned no matches.

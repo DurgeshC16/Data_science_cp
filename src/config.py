@@ -103,6 +103,7 @@ class OptunaConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    train_sample_cap: int | None = Field(default=None, gt=0)
     n_trials: int = Field(default=20, ge=1)
     time_budget_seconds: float = Field(default=600.0, gt=0.0)
 
@@ -283,8 +284,6 @@ class ShapConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    background_samples: int = Field(default=200, gt=0)
-    max_display_features: int = Field(default=10, gt=0)
     top_k_features: int = Field(default=3, gt=0)
     benchmark_calls: int = Field(default=100, gt=0)
     benchmark_warmup_calls: int = Field(default=10, ge=0)
@@ -322,7 +321,7 @@ class LlmConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    backend: Literal["ollama", "llamacpp"] = "ollama"
+    backend: Literal["ollama"] = "ollama"
     base_url: str = "http://localhost:11434"
     model: str = "llama3.1:8b"
     temperature: float = Field(default=0.0, ge=0.0, le=2.0)

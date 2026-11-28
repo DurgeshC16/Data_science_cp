@@ -132,6 +132,7 @@ def test_nonretrieved_id_and_unseen_numeric_feature_value_are_flagged(
     )
     explainer, _ = _explainer([json.dumps(answer)], tmp_path / "cache.json")
 
+    explainer.config.llm.require_grounded_ids = False
     run = explainer.explain(
         FLOW,
         SHAP,
@@ -156,6 +157,16 @@ def test_cache_key_uses_flow_prompt_version_and_model(tmp_path: Path) -> None:
     assert second.cache_hit is True
     assert backend.calls == 1
     assert PROMPT_VERSION == "prompt_v1"
+
+
+def test_changed_evidence_rejects_cached_answer(tmp_path: Path) -> None:
+    explainer, backend = _explainer([_valid_response()] * 4, tmp_path / "cache.json")
+    valid = explainer.explain(FLOW, SHAP, PASSAGES, TIER1, known_techniques=KNOWN)
+    missing = explainer.explain(FLOW, SHAP, [], TIER1, known_techniques=KNOWN)
+    assert valid.cache_key != missing.cache_key
+    assert missing.parsed_output["classification"] == "Needs Human Review"
+    assert missing.parsed_output["attack_technique"] is None
+    assert backend.calls == 4
 
 
 def test_prompt_uses_the_requested_components_and_version() -> None:

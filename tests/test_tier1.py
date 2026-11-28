@@ -548,6 +548,13 @@ def test_figures_are_written_once_per_task_and_family(tmp_path: Path) -> None:
         reports_dir=reports,
         figures_dir=figures,
     )
+    resumed = run_benchmark(
+        "toy", config, tasks=["binary"], families=["random_forest"], seeds=[42, 43],
+        processed_dir=processed, models_dir=models, reports_dir=reports,
+        figures_dir=figures, resume=True,
+    )
+    assert resumed["runs"] == report["runs"]
+    assert resumed["tuning"] == report["tuning"]
     assert len(report["runs"]) == 2
     assert report["aggregates"][0]["n_seeds"] == 2
     assert report["aggregates"][0]["std"]["test.accuracy"] >= 0.0

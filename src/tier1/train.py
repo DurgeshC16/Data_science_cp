@@ -48,6 +48,9 @@ splits do not exist, rather than inventing data.
 from __future__ import annotations
 
 import argparse
+import hashlib
+
+from sklearn.model_selection import train_test_split
 import json
 import logging
 import platform
@@ -765,6 +768,12 @@ def tune_hyperparameters(
     y_train = split_data.target("train", task)
     x_val = split_data.features("val")
     y_val = split_data.target("val", task)
+    cap = config.tier1.optuna.train_sample_cap
+    if cap is not None and len(y_train) > cap:
+        indices, _ = train_test_split(
+            np.arange(len(y_train)), train_size=cap, stratify=y_train, random_state=config.seed
+        )
+        x_train, y_train = x_train[indices], y_train[indices]
     trials = n_trials if n_trials is not None else config.tier1.optuna.n_trials
     budget = (
         time_budget_seconds
@@ -1445,6 +1454,7 @@ def run_benchmark(
     models_dir: Path | None = None,
     reports_dir: Path | None = None,
     figures_dir: Path | None = None,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """Tune, fit, benchmark and report every configured Tier-1 candidate.
 
@@ -1522,9 +1532,34 @@ def run_benchmark(
         else config.tier1.optuna.time_budget_seconds
     )
 
-    tuning: list[dict[str, Any]] = []
+    checkpoint = reports / f"{dataset}_tier1_checkpoint.json"
+    signature = {
+        "config": config.model_dump(mode="json"), "tasks": task_list, "families": family_list,
+        "seeds": seed_list, "trials": trials_used, "budget": budget_used,
+        "features": split_data.feature_columns,
+        "trainer_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "splits": {},
+    }
+    for split in SPLIT_NAMES:
+        with (processed / f"{dataset}_{split}.parquet").open("rb") as handle:
+            signature["splits"][split] = hashlib.file_digest(handle, "sha256").hexdigest()
+    state = {"signature": signature, "tuning": [], "runs": []}
+    if resume and checkpoint.is_file():
+        state = json.loads(checkpoint.read_text(encoding="utf-8"))
+        if state["signature"] != signature:
+            raise ValueError("benchmark checkpoint inputs differ; start a fresh benchmark")
+
+    def save_checkpoint() -> None:
+        temporary = checkpoint.with_suffix(".tmp")
+        temporary.write_text(json.dumps(state), encoding="utf-8")
+        temporary.replace(checkpoint)
+
+    tuning = state["tuning"]
+    runs = state["runs"]
     for task in task_list:
         for family in family_list:
+            if any(r["task"] == task and r["family"] == family for r in tuning):
+                continue
             logger.info("Tuning %s / %s ...", task, family)
             result = tune_hyperparameters(
                 split_data,
@@ -1536,6 +1571,7 @@ def run_benchmark(
                 time_budget_seconds=time_budget_seconds,
             )
             tuning.append(result)
+            save_checkpoint()
             logger.info(
                 "  best val macro-F1 %.4f after %d trials",
                 result["best_value"],
@@ -1543,7 +1579,6 @@ def run_benchmark(
             )
 
     # Phase B: final fits and the single test evaluation per seed.
-    runs: list[dict[str, Any]] = []
     tuned = {(entry["task"], entry["family"]): entry for entry in tuning}
     for task in task_list:
         labels = labels_by_task[task]
@@ -1556,6 +1591,12 @@ def run_benchmark(
         for family in family_list:
             params = tuned[(task, family)]["best_params_resolved"]
             for seed in seed_list:
+                if any(
+                    (r["task"], r["family"], r["seed"]) == (task, family, seed)
+                    and (root / r["model_path"]).is_file() for r in runs
+                ):
+                    continue
+                runs[:] = [r for r in runs if (r["task"], r["family"], r["seed"]) != (task, family, seed)]
                 logger.info("Final fit %s / %s / seed %d", task, family, seed)
                 model = fit_model(
                     family,
@@ -1576,7 +1617,7 @@ def run_benchmark(
                 test_metrics = compute_metrics(y_test, test_predictions, labels)
                 latency = measure_latency(
                     model,
-                    x_test,
+                    x_val,
                     calls=config.tier1.benchmark.latency_calls,
                     warmup_calls=config.tier1.benchmark.warmup_calls,
                 )
@@ -1620,13 +1661,15 @@ def run_benchmark(
                     "extra": model.extra,
                 }
                 runs.append(record)
+                save_checkpoint()
 
     aggregates = [
         aggregate_runs([run for run in runs if run["task"] == task and run["family"] == family])
         for task in task_list
         for family in family_list
     ]
-    selection = select_default_model(aggregates, config)
+    served = [r for r in aggregates if r["task"] == "multiclass" and r["family"] in {"random_forest", "xgboost"}]
+    selection = select_default_model(served or aggregates, config)
 
     class_counts = {
         split: {
@@ -1742,6 +1785,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--time-budget", type=float, default=None, help="Optuna seconds per study"
     )
+    parser.add_argument("--resume", action="store_true")
     parser.add_argument("--processed-dir", default=None)
     parser.add_argument("--models-dir", default=None)
     parser.add_argument("--reports-dir", default=None)
@@ -1755,6 +1799,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         report = run_benchmark(
             dataset=args.dataset,
+            resume=args.resume,
             config=config,
             tasks=_parse_values(args.tasks) if args.tasks else None,
             families=_parse_values(args.families) if args.families else None,

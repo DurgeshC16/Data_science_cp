@@ -70,7 +70,7 @@ preprocess-ciciot2023:
 DATASET ?= cicids2017
 
 tier1-benchmark:
-	@$(VENV_PY) -m src.tier1.train --dataset $(DATASET) --config $(CONFIG)
+	@$(VENV_PY) -m src.tier1.train --resume --dataset $(DATASET) --config $(CONFIG)
 
 # Phase 4: probability calibration and the confidence gate.
 calibrate-cicids2017:

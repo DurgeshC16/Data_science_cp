@@ -144,26 +144,26 @@ class TestFixCicids2017Columns:
         df = pd.DataFrame(
             {
                 "fwd_header_length": [20, 20, 20],
-                "fwd_header_length_1": [20, 20, 20],  # the duplicate
+                "fwd_header_length.1": [20, 20, 20],  # the duplicate
                 "label": ["BENIGN", "DDOS", "BENIGN"],
             }
         )
         result = _fix_cicids2017_columns(df)
         assert "fwd_header_length" in result.columns
-        assert "fwd_header_length_1" not in result.columns
+        assert "fwd_header_length.1" not in result.columns
 
     def test_duplicate_dropped_even_when_not_identical(self) -> None:
         """Duplicate is dropped even when values differ (with a warning)."""
         df = pd.DataFrame(
             {
                 "fwd_header_length": [20, 30, 20],
-                "fwd_header_length_1": [20, 20, 20],  # differs at row 1
+                "fwd_header_length.1": [20, 20, 20],  # differs at row 1
                 "label": ["BENIGN", "DDOS", "BENIGN"],
             }
         )
         # Should not raise -- just drop and warn.
         result = _fix_cicids2017_columns(df)
-        assert "fwd_header_length_1" not in result.columns
+        assert "fwd_header_length.1" not in result.columns
 
     def test_no_duplicate_no_error(self) -> None:
         """If the duplicate does not exist, nothing happens."""
@@ -175,7 +175,7 @@ class TestFixCicids2017Columns:
         )
         result = _fix_cicids2017_columns(df)
         assert "fwd_header_length" in result.columns
-        assert "fwd_header_length_1" not in result.columns
+        assert "fwd_header_length.1" not in result.columns
 
 
 # ===========================================================================

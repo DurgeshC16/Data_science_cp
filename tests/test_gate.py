@@ -400,3 +400,14 @@ def test_makefile_exposes_phase_four_targets() -> None:
         assert re.search(rf"^{target}\s*:", makefile, flags=re.MULTILINE), target
     assert "src.tier1.calibrate" in makefile
     assert "src.gate.gate" in makefile
+
+def test_constant_isotonic_scores_use_stable_flow_ties() -> None:
+    from src.gate.gate import flow_tie_scores
+
+    ids = [str(i) for i in range(100)]
+    ties = flow_tie_scores(ids, load_config().seed)
+    top, entropy = np.ones(100), np.zeros(100)
+    fitted = fit_thresholds(top, entropy, 0.05, 0.15, tie_scores=ties)
+    mask = escalate_mask(top, entropy, 1, 0, ties, fitted["tie_cutoff"])
+    assert mask.sum() == 10
+    np.testing.assert_array_equal(ties[::-1], flow_tie_scores(ids[::-1], load_config().seed))

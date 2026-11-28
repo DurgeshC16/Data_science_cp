@@ -93,8 +93,6 @@ directory layout. `make dirs` creates them.
 
 | Key | Value |
 | --- | --- |
-| `background_samples` | 200 (not read by code yet: `TreeExplainer` is built without a background set) |
-| `max_display_features` | 10 (not read by code yet) |
 | `top_k_features` | 3 (features passed to retrieval and the LLM) |
 | `benchmark_calls` / `benchmark_warmup_calls` | 100 / 10 |
 | `feature_dictionary_path` | `configs/feature_dictionary.yaml` |
@@ -107,7 +105,7 @@ directory layout. `make dirs` creates them.
 | `embedding_model` | `sentence-transformers/all-MiniLM-L6-v2` |
 | `index_path` / `passages_path` | `models/kb_index/faiss.index` / `documents.jsonl` |
 | `top_k` | 5 passages per escalated flow |
-| `min_score` | 0.0 (not read by code yet: no score cut-off is applied) |
+| `min_score` | 0.0 (minimum retrieval score) |
 | `chunk_tokens` / `overlap_tokens` | 300 / 50 (overlap < chunk validated) |
 | `embedding_batch_size` | 64 |
 | `hybrid_alpha` | 0.5 (dense weight in hybrid mode) |
@@ -118,7 +116,7 @@ directory layout. `make dirs` creates them.
 
 | Key | Value | Note |
 | --- | --- | --- |
-| `backend` | `ollama` | `llamacpp` is accepted but not implemented |
+| `backend` | `ollama` | local Ollama server |
 | `base_url` | `http://localhost:11434` | |
 | `model` | `llama3.1:8b` | any local tag served by Ollama |
 | `temperature` | 0.0 | deterministic decoding |

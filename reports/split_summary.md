@@ -2,7 +2,7 @@
 
 ## Dataset: `cicids2017`
 
-Seed `42`; fractions train/val/calibration/test = 0.6/0.1/0.1/0.2; git commit `b685741a5e7a17fa0fe10b308cbc9e209acc1821`.
+Seed `42`; fractions train/val/calibration/test = 0.6/0.1/0.1/0.2; git commit `f859cb0e829cfa8a1f18163c4de620044116870f`.
 
 ### Class counts per split
 
@@ -49,7 +49,7 @@ Seed `42`; fractions train/val/calibration/test = 0.6/0.1/0.1/0.2; git commit `b
 - Identifier columns dropped: none
 - Constant columns dropped: `bwd_psh_flags`, `bwd_urg_flags`, `fwd_avg_bytes_bulk`, `fwd_avg_packets_bulk`, `fwd_avg_bulk_rate`, `bwd_avg_bytes_bulk`, `bwd_avg_packets_bulk`, `bwd_avg_bulk_rate`
 - Imputation: `median` fitted on train; columns dropped for train missingness > 30%: none
-- Scaling: `standard` fitted on train only (70 features)
+- Scaling: `standard` fitted on train only (69 features)
 - Class weighting: `balanced` (weights only; no resampling)
 
 ### Retained shortcut risks

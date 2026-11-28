@@ -7,6 +7,8 @@ import logging
 import sys
 from pathlib import Path
 
+import pyarrow.parquet as pq
+
 from src.config import load_config
 from src.pipeline.cascade import load_cascade_from_artifacts, read_csv_rows
 
@@ -18,6 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
     run_parser = subparsers.add_parser("run", help="score a CSV with the full cascade")
+    run_parser.add_argument("--processed", action="store_true", help="score a preprocessed parquet split")
     run_parser.add_argument("--input", required=True, type=Path)
     run_parser.add_argument("--gate-profile", default="p10")
     run_parser.add_argument("--out", required=True, type=Path)
@@ -44,8 +47,14 @@ def main(argv: list[str] | None = None) -> int:
             config=config,
             tier2_concurrency=args.concurrency,
         )
+        pipeline.processed_input = args.processed
+        if args.processed:
+            batches = pq.ParquetFile(args.input).iter_batches(batch_size=batch_size)
+            rows = (row for batch in batches for row in batch.to_pylist())
+        else:
+            rows = read_csv_rows(args.input, batch_size)
         count = pipeline.write_jsonl(
-            read_csv_rows(args.input, batch_size),
+            rows,
             args.out,
             batch_size=batch_size,
         )

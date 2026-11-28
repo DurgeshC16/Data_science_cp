@@ -271,7 +271,7 @@ def _fix_cicids2017_columns(df: pd.DataFrame) -> pd.DataFrame:
     1. Leading/trailing whitespace in column names (CICFlowMeter artefact).
     2. Duplicated ``'Fwd Header Length'`` column -- pandas renames the second
        copy to ``'Fwd Header Length.1'`` (or the snake_case equivalent
-       ``fwd_header_length_1``); the first and second are verified identical
+       ``fwd_header_length.1``); the first and second are verified identical
        and the duplicate is dropped.
 
     Args:
@@ -293,7 +293,7 @@ def _fix_cicids2017_columns(df: pd.DataFrame) -> pd.DataFrame:
     df = normalise_columns(df)
 
     # Step 2: handle the Fwd Header Length duplicate.
-    dup_col = "fwd_header_length_1"
+    dup_col = "fwd_header_length.1"
     orig_col = "fwd_header_length"
     if dup_col in df.columns:
         if orig_col in df.columns:
@@ -301,12 +301,12 @@ def _fix_cicids2017_columns(df: pd.DataFrame) -> pd.DataFrame:
             are_equal = df[orig_col].equals(df[dup_col])
             if not are_equal:
                 logger.warning(
-                    "CICIDS2017: 'fwd_header_length' and 'fwd_header_length_1' differ! "
+                    "CICIDS2017: 'fwd_header_length' and 'fwd_header_length.1' differ! "
                     "Keeping 'fwd_header_length' and dropping the duplicate anyway."
                 )
             else:
                 logger.info(
-                    "CICIDS2017: confirmed 'fwd_header_length_1' == 'fwd_header_length';"
+                    "CICIDS2017: confirmed 'fwd_header_length.1' == 'fwd_header_length';"
                     " dropping duplicate."
                 )
         df = df.drop(columns=[dup_col])
