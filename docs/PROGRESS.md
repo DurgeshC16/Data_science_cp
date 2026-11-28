@@ -1318,3 +1318,17 @@ documentation for all objectives.
 - Final cascade quality at equal attempt count is pending. Monetary cost is not measured.
 ### Verification
 - make e3-error-capture. Latest full suite 179 passed; lint passed.
+
+## E5 closure and real-LLM pilot quality (2026-11-29)
+
+### Done
+- Finished the interrupted zero-day run using original real generations from the local cache. Validated output schema, exact flow ID coverage and counts against the complete 47-row holdout. Audited the real200 pilot against labels joined by stable ID.
+### Decisions
+- Report reviewed alerts separately from malicious classifications. The 200-flow pilot is separate from the configured evaluation sample. Local response caches allow resumption; telemetry on a resumed run counts only its new calls.
+### Metrics
+- Among the 47 zero-day flows, 25 escalated; all 25 ended in validation fallback to Needs Human Review. Zero emitted Likely Malicious. Fourteen outputs were cache hits and the remaining 11 used 33 new real calls. See reports/e5.json and reports/run_stats_zeroday.json.
+- In the 200-flow pilot Tier 1 made zero errors. The final cascade had 192 correct binary and 187 correct exact multiclass classifications. Binary macro-F1 declined from 1.0000 to 0.9350 (paired 95% CI for the change -0.1137 to -0.0269). See reports/tier2_reliability.json.
+### Open issues
+- No mapping review, human ratings or monetary prices available. Full profile, ablation and end-to-end quality experiments continue.
+### Verification
+- make tier2-reliability; make e5 uses the completed local CLI records when available. make lint passed, latest full suite 179 passed.

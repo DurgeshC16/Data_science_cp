@@ -39,7 +39,7 @@ zero-day holdout had 25 escalations among 47 flows. [Class results](tier1_class_
 [port ablation](port_ablation.json) and [gate report](gate_report.json).
 
 The real-generation run on 200 flows produced 13 human-review fallbacks among 14
-escalated cases. Equal escalation count alone cannot establish equal token
+escalated cases. Binary macro-F1 fell from 1.0000 to 0.9350 on this sample when review counted as flagged. Equal escalation count alone cannot establish equal token
 cost or improved final classification. [Tier-2 audit](tier2_reliability.json).
 
 ### Retrieval

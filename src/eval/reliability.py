@@ -6,6 +6,9 @@ import json
 from collections import Counter
 from pathlib import Path
 import numpy as np
+import pandas as pd
+from sklearn.metrics import f1_score
+from src.eval.port_ablation import paired_f1_interval
 from src.config import Config, DEFAULT_CONFIG_PATH, load_config
 from src.schema import OutputRecord
 from src.tier1.train import _git_commit
@@ -26,6 +29,7 @@ def audit(
     if len(flows) != stats["total_flows"] or len(routed) != stats["escalated"]:
         raise ValueError("record counts differ from run telemetry")
     attempts, latencies, valid, retries, fallback, grounded = [], [], [], [], [], []
+    explanations = {}
     reasons = Counter()
     ids = {}
     with cfg.rag.passages_path.open(encoding="utf8") as handle:
@@ -37,6 +41,7 @@ def audit(
             (samples / f"{flow.flow_id}.json").read_text(encoding="utf8")
         )
         parsed = sample["parsed_output"]
+        explanations[flow.flow_id] = parsed["tier1_verdict"]
         retries.append(sample["attempts"] > 1)
         fallback.append(parsed["fallback_used"])
         for raw in sample["raw_outputs"]:
@@ -98,6 +103,52 @@ def audit(
         "prompt_tokens": sum(a["prompt_tokens"] for a in attempts),
         "output_tokens": sum(a["output_tokens"] for a in attempts),
     }
+    # Join the original records to their labels without rerunning the model.
+    labels = pd.read_parquet(
+        cfg.paths.processed / stats["input_name"],
+        columns=["flow_id", "multiclass_label", "binary_label"],
+    ).set_index("flow_id")
+    labels = labels.loc[[r.flow_id for r in flows]]
+    before = np.asarray(
+        [explanations.get(r.flow_id, r.final_classification) for r in flows]
+    )
+    after = np.asarray(
+        [
+            "Normal"
+            if r.final_classification == "Likely Benign"
+            else base
+            if r.final_classification == "Likely Malicious" and base != "Normal"
+            else r.final_classification
+            for r, base in zip(flows, before)
+        ]
+    )
+    binary_truth = labels["binary_label"].to_numpy()
+    before_binary, after_binary = [
+        np.where(pred == "Normal", "Normal", "Attack") for pred in (before, after)
+    ]
+    tasks = {}
+    for task, truth, base, final in (
+        ("binary", binary_truth, before_binary, after_binary),
+        ("multiclass", labels["multiclass_label"].to_numpy(), before, after),
+    ):
+        observed = sorted(set(truth))
+        tasks[task] = {
+            "classes_present_in_sample": observed,
+            "tier1_accuracy": rate(list(map(bool, base == truth))),
+            "cascade_accuracy": rate(list(map(bool, final == truth))),
+            "tier1_macro_f1": float(
+                f1_score(truth, base, labels=observed, average="macro", zero_division=0)
+            ),
+            "cascade_macro_f1": float(
+                f1_score(
+                    truth, final, labels=observed, average="macro", zero_division=0
+                )
+            ),
+        }
+    tasks["binary"]["paired_cascade_minus_tier1_f1_ci"] = paired_f1_interval(
+        binary_truth, after_binary, before_binary, ["Normal", "Attack"], cfg
+    )
+    result["pilot_detection"] = tasks
     dest.write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
 
 

@@ -69,6 +69,11 @@ class _NoRag:
 def evaluate(experiment: str, cfg: Config) -> None:
     """Run the specified E1–E7 protocol with a fixed config and write aggregate evidence."""
     reports = PROJECT_ROOT / cfg.paths.reports
+    if experiment == "e5" and (reports / "run_stats_zeroday.json").exists():
+        from src.eval.zeroday import evaluate_saved
+
+        evaluate_saved(cfg)
+        return
     private = reports / "private_runs" / experiment
     private.mkdir(parents=True, exist_ok=True)
     result = {
@@ -96,7 +101,9 @@ def evaluate(experiment: str, cfg: Config) -> None:
             persist()
             return
 
-    pipeline = load_cascade_from_artifacts(cfg.data.dataset, "p10", config=cfg, tier2_concurrency=1)
+    pipeline = load_cascade_from_artifacts(
+        cfg.data.dataset, "p10", config=cfg, tier2_concurrency=1
+    )
     result["evaluation_concurrency"] = pipeline.tier2_concurrency
     pipeline.processed_input = True
     frozen = private / "frozen_sample.parquet"
@@ -375,8 +382,9 @@ def evaluate(experiment: str, cfg: Config) -> None:
             evidence["per_1000_original_tokens"] = (
                 1000 * sum(evidence["original_tokens"].values()) / len(frame)
             )
-            if experiment == "e4" and arm == "full":
+            if experiment == "e4":
                 raw_correct = []
+                raw_binary = pred_base.copy()
                 ungrounded = []
                 flags = []
                 rows_escalated = [r for r in records if r.tier_reached == 2]
@@ -408,7 +416,15 @@ def evaluate(experiment: str, cfg: Config) -> None:
                 evidence["validated_grounding_among_emitted_ids"] = _rate(
                     np.asarray([f for f in flags if f is not None]), cfg
                 )
-                for sample, raw in zip(calls, first_answers):
+                for pos, raw in zip(np.flatnonzero(selection), first_answers):
+                    # Without the validator, read the first response directly.
+                    # Missing/unrecognized verdicts remain flagged for binary triage.
+                    verdict = (
+                        raw.get("classification") if isinstance(raw, dict) else None
+                    )
+                    raw_binary[pos] = (
+                        "Normal" if verdict == "Likely Benign" else "Attack"
+                    )
                     if isinstance(raw, dict):
                         raw_correct.append(
                             raw.get("classification")
@@ -420,6 +436,15 @@ def evaluate(experiment: str, cfg: Config) -> None:
                         )
                     else:
                         raw_correct.append(False)
+                evidence["no_validator_binary"] = compute_metrics(
+                    binary_truth, raw_binary, ["Normal", "Attack"]
+                )
+                evidence["validated_minus_unvalidated_binary_macro_f1_ci"] = (
+                    paired_f1_interval(
+                        binary_truth, binary, raw_binary, ["Normal", "Attack"], cfg
+                    )
+                )
+                evidence["human_reviewed_attack_accuracy"] = "not measured"
                 evidence["no_validator_first_response_has_usable_verdict"] = _rate(
                     np.asarray(raw_correct), cfg
                 )
@@ -429,11 +454,29 @@ def evaluate(experiment: str, cfg: Config) -> None:
             )
         if experiment == "e6":
             match = [
-                (r.attack_technique in reviewed[y]["reviewed_ids"].split(";"))
+                (
+                    r.attack_technique in reviewed[y]["reviewed_ids"].split(";")
+                    if reviewed[y]["reviewed_ids"]
+                    else r.attack_technique is None
+                )
                 for r, y in zip(records, truth)
                 if r.tier_reached == 2 and y in reviewed
             ]
             evidence["reviewed_agreement"] = _rate(np.asarray(match), cfg)
+            evidence["reviewed_agreement_by_class"] = {}
+            for label, review in reviewed.items():
+                acceptable = set(review["reviewed_ids"].split(";")) - {""}
+                verdicts = [
+                    r.attack_technique
+                    for r, y in zip(records, truth)
+                    if r.tier_reached == 2 and y == label
+                ]
+                matches = [
+                    v in acceptable if acceptable else v is None for v in verdicts
+                ]
+                evidence["reviewed_agreement_by_class"][label] = _rate(
+                    np.asarray(matches), cfg
+                )
         if experiment == "e7":
             candidates = frame.loc[selection, ["flow_id", "multiclass_label"]].sample(
                 frac=1, random_state=cfg.seed
@@ -506,7 +549,12 @@ def evaluate(experiment: str, cfg: Config) -> None:
         for tokens, quality, name in sorted(points, key=lambda p: (p[0], -p[1])):
             if not frontier or quality > frontier[-1][1]:
                 frontier.append((tokens, quality, name))
-        ax.plot([p[0] for p in frontier], [p[1] for p in frontier], linestyle="--", alpha=.7)
+        ax.plot(
+            [p[0] for p in frontier],
+            [p[1] for p in frontier],
+            linestyle="--",
+            alpha=0.7,
+        )
         result["token_pareto_profiles"] = [p[2] for p in frontier]
         persist()
         ax.set_xlabel("Original generation tokens per 1,000 flows")

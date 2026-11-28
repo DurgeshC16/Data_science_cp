@@ -256,7 +256,7 @@ Current scorecard as of 2026-11-29. Earlier objective descriptions retain their 
 | O3 | E2 and E3, src/eval/experiments.py | Not measured in full | [Real cost counters](../reports/run_stats_real200.json). Profile comparison pending. No currency price supplied. |
 | O4 | Retrieval, E4 and E6 | Not met | [Provisional held-out Recall@3](../reports/retrieval_eval.json) below target; human-reviewed accuracy [not measured](../reports/e6.json). |
 | O5 | E4 and src/tier2/validate.py | Not measured in full | [Real retry and fallback rates](../reports/tier2_reliability.json); mock fault tests and cache invalidation implemented. |
-| O6 | E5 and src/gate/gate.py | Not measured in full | [Routing on all 47 held-out flows](../reports/gate_report.json). Final verdict analysis pending. |
+| O6 | E5 and src/gate/gate.py | Met | [E5 verdicts](../reports/e5.json). Of 47 held-out flows, 25 escalated and all 25 fell back to human review. |
 | O7 | Local execution and reproducibility | Not measured in full | [Real local run](../reports/run_stats_real200.json). Independent clean-clone reproduction pending. |
 | O8 | E7 and src/eval/rater_agreement.py | Not measured | Two completed independent rating sheets needed. |
 

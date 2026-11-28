@@ -1,5 +1,5 @@
 {
-  "git_commit": "ab526ee599fb2fb51ae7bf9dab9e6a8695d12d68",
+  "git_commit": "78e383711d16f0847a7159c269345f8e5a116921",
   "config": {
     "project_name": "cascade-xid",
     "seed": 42,
@@ -231,5 +231,66 @@
   "latency_ms_mean": 14856.530580000801,
   "latency_ms_p95": 19766.820309999093,
   "prompt_tokens": 122436,
-  "output_tokens": 4419
+  "output_tokens": 4419,
+  "pilot_detection": {
+    "binary": {
+      "classes_present_in_sample": [
+        "Attack",
+        "Normal"
+      ],
+      "tier1_accuracy": {
+        "n": 200,
+        "count": 200,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      },
+      "cascade_accuracy": {
+        "n": 200,
+        "count": 192,
+        "rate": 0.96,
+        "ci": [
+          0.93,
+          0.985
+        ]
+      },
+      "tier1_macro_f1": 1.0,
+      "cascade_macro_f1": 0.9350227420402859,
+      "paired_cascade_minus_tier1_f1_ci": [
+        -0.11371020142949972,
+        -0.02689256420599706
+      ]
+    },
+    "multiclass": {
+      "classes_present_in_sample": [
+        "BruteForce",
+        "DDoS",
+        "DoS",
+        "Normal",
+        "PortScan/Recon"
+      ],
+      "tier1_accuracy": {
+        "n": 200,
+        "count": 200,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      },
+      "cascade_accuracy": {
+        "n": 200,
+        "count": 187,
+        "rate": 0.935,
+        "ci": [
+          0.9,
+          0.965
+        ]
+      },
+      "tier1_macro_f1": 1.0,
+      "cascade_macro_f1": 0.9235383451569076
+    }
+  }
 }

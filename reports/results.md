@@ -34,8 +34,13 @@ The run used 122,436 input and 4,419 output tokens and took 596.9 seconds.
 
 ## E1 detection quality
 
-The full Tier-1 comparison is complete. The end-to-end experiment on the
-2,000-flow evaluation sample is pending. [Benchmark](tier1_benchmark.json).
+On the 200-flow real-LLM pilot, Tier 1 classified all 200 correctly.
+Under the prespecified convention that human review raises a binary alert,
+the cascade classified 192/200 correctly. Binary macro-F1 changed from 1.0000
+to 0.9350 (paired difference -0.0650, 95% bootstrap CI -0.1137 to -0.0269).
+Exact multiclass accuracy fell to 187/200. This small sample contained zero
+Tier-1 errors for Tier 2 to correct. The larger evaluation remains pending.
+[Pilot detection metrics](tier2_reliability.json) and [full Tier-1 benchmark](tier1_benchmark.json).
 
 ## E2 — Cost and coverage
 
@@ -72,7 +77,7 @@ policies. [E3 error-capture report](e3_error_capture.json).
 | Measure | Result |
 | --- | --- |
 | Unseen-class escalation rate | 25/47 (53.2%, bootstrap 95% CI 40.4% to 68.1%) |
-| Tier-2 verdict quality on unseen classes | not measured |
+| Tier-2 verdicts on unseen classes | All 25 escalated flows from the 47-flow holdout fell back to Needs Human Review; zero emitted Likely Malicious. [E5 results](e5.json) |
 
 The 47-flow holdout contained 36 Infiltration flows (14 escalated) and 11 Other flows (all escalated). [Gate report](gate_report.json).
 
