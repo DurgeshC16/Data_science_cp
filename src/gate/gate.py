@@ -319,7 +319,7 @@ def evaluate_gate(
         float(escalated[errors].mean()) if errors.any() else 0.0
     )
     per_class: dict[str, dict[str, Any]] = {}
-    for label in classes:
+    for label in dict.fromkeys([*classes, *np.unique(labels)]):
         key = str(label)
         in_class = np.asarray([str(value) == key for value in labels])
         per_class[key] = {
@@ -537,6 +537,28 @@ def run_gate(
             tail = (1 - config.eval.confidence_level) / 2
             draws = rng.binomial(len(mask), mask.mean(), config.eval.bootstrap_resamples)
             report["escalation_rate_ci"] = np.quantile(draws / len(mask), [tail, 1 - tail]).tolist()
+            mistakes = np.asarray(model.labels)[probabilities.argmax(axis=1)] != np.asarray(labels)
+            ties = flow_tie_scores(frame["flow_id"], config.seed)
+            profiles = {}
+            for name in ("p05", "p10", "p15"):
+                target_rate = int(name[1:]) / 100
+                pair = min(thresholds["sweep"], key=lambda r: abs(r["escalation_rate"] - target_rate))
+                routed = escalate_mask(scores["max_probability"], scores["entropy"],
+                                       pair["max_prob_threshold"], pair["entropy_threshold"],
+                                       ties, pair["tie_cutoff"])
+                captured = routed[mistakes]
+                profile = {"n_escalated": int(routed.sum()), "escalation_rate": float(routed.mean()),
+                           "n_tier1_errors": int(mistakes.sum()), "n_errors_captured": int(captured.sum())}
+                for key, outcomes in (("escalation_rate", routed), ("error_capture_rate", captured)):
+                    if len(outcomes):
+                        profile[key] = float(outcomes.mean())
+                        boot = rng.binomial(len(outcomes), outcomes.mean(), config.eval.bootstrap_resamples)
+                        profile[key + "_ci"] = np.quantile(boot / len(outcomes), [tail, 1-tail]).tolist()
+                    else:
+                        profile[key] = "not measured"
+                        profile[key + "_ci"] = "not measured"
+                profiles[name] = profile
+            report["profiles"] = profiles
             report["entropy_mean"] = float(scores["entropy"].mean())
             report["max_probability_mean"] = float(scores["max_probability"].mean())
             return report

@@ -29,5 +29,6 @@ reports/*.log
 
 # Local resumable experiments and per-flow evaluation material
 reports/*_checkpoint.json
+reports/tier2_samples/**/*.json
 reports/tier2_samples/*.json
 reports/private_runs/

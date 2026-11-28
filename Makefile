@@ -111,3 +111,16 @@ select-model:
 	@$(VENV_PY) -m src.eval.promote model --config $(CONFIG)
 select-gate:
 	@$(VENV_PY) -m src.eval.promote gate --config $(CONFIG)
+
+.PHONY: port-ablation
+port-ablation:
+	@$(VENV_PY) -m src.eval.port_ablation --config $(CONFIG)
+
+.PHONY: experiments e1 e2 e3 e4 e5 e6 e7
+experiments: e1 e2 e3 e4 e5 e6 e7
+e1 e2 e3 e4 e5 e6 e7:
+	@$(VENV_PY) -m src.eval.experiments $@ --config $(CONFIG)
+
+.PHONY: kb-compare
+kb-compare:
+	@$(VENV_PY) -m src.rag.compare_embeddings --config $(CONFIG) --model-path "$(EMBEDDING_PATH)" --chunk-sizes $(CHUNK_SIZES)

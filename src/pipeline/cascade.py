@@ -165,6 +165,7 @@ class CascadePipeline:
         self.model = model
         self.calibrator = calibrator
         self.sample_dir: Path | None = None
+        self.escalation_override: set[str] | None = None
         self.processed_input = False
         self.preprocessor = preprocessor
         self.shap_explainer = shap_explainer
@@ -463,6 +464,8 @@ class CascadePipeline:
             self.gate_thresholds["entropy_threshold"],
             flow_tie_scores(flow_ids, self.config.seed), self.gate_thresholds.get("tie_cutoff", -1),
         )
+        if self.escalation_override is not None:
+            mask = np.asarray([key in self.escalation_override for key in flow_ids])
         gate_ms = (time.perf_counter() - started) * 1000.0
 
         class_indices = np.argmax(probabilities, axis=1)
@@ -508,6 +511,7 @@ class CascadePipeline:
             for (index, _), (record, details) in zip(escalated_items, tier2_results):
                 records[index] = record
                 self.flow_details[record.flow_id] = {
+                    "elapsed_ms": details["total_ms"],
                     "tier1_verdict": details["tier1_verdict"],
                     "tier1_confidence": details["tier1_confidence"],
                     "tier_reached": record.tier_reached,
@@ -710,11 +714,12 @@ def load_cascade_from_artifacts(
     train_path = processed_dir / f"{dataset}_train.parquet"
     if not train_path.is_file():
         raise FileNotFoundError(f"training split missing; expected {train_path}")
-    train_frame = pd.read_parquet(train_path)
+    train_frame = pd.read_parquet(train_path, columns=model.feature_columns)
     dictionary = load_feature_dictionary(_resolve(cfg.shap.feature_dictionary_path))
     percentiles = fit_training_percentiles(
         train_frame, model.feature_columns, dictionary
     )
+    del train_frame
     shap_explainer = None
     if model.family in {"random_forest", "xgboost"}:
         shap_explainer = Tier1TreeExplainer(model, percentiles, dictionary)

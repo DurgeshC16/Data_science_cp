@@ -1226,3 +1226,25 @@ documentation for all objectives.
 
 ### Verification
 - make kb-build, make test (176 passed), make lint. Reproduce the selection scripts with make select-model and make select-gate after their source reports exist.
+
+## Resumed research execution (2026-11-28)
+
+### Done
+- Found 17 completed final fits and resumed the outstanding multiclass MLP fit. The supervised follow-up workflow uses the benchmark-selected model, a port ablation and calibration and gating on the served task.
+- Verified a CLI-created preprocessor could not load in a fresh Python process. Corrected the CLI module identity and reserialized the existing fitted preprocessor without changing its learned parameters or the split data. Verified a fresh interpreter can load it.
+- Added E1-E7 evaluation entry points, port ablation, processed sample and mock throughput options, bootstrap tests and a development-only embedding comparison. Raw outputs and human case material remain local.
+- Prices and reviewed feature meanings are unavailable. The owner confirmed a reviewer can return the blank sheets. No completed decisions have been received.
+
+### Decisions
+- Tier-2 Likely Benign maps to Normal. Likely Malicious retains the original predicted attack family if available. Needs Human Review flags a binary alert and counts as abstention for exact multiclass accuracy.
+- Compare original retry-enabled arms plus an equal-attempt counterfactual in E3 using the first real response for each routed flow. Measure actual tokens separately. Monetary cost is not measured.
+- Additional embedding comparisons use development rows only. Preserve the held-out retrieval result already reported.
+
+### Metrics
+- Full suite at this checkpoint: 178 passed. E6 accuracy not measured; see reports/e6.json. Remaining runs require fitted artifacts.
+
+### Open issues
+- Blinded human ratings and mapping adjudication outstanding. No currency price supplied.
+
+### Verification
+- make test and make lint; fresh-interpreter preprocessor load; make e6.

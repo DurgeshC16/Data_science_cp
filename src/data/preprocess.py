@@ -1247,4 +1247,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Pickled fitted classes must use the importable module name.
+    from src.data.preprocess import main as run_main
+
+    sys.exit(run_main())
