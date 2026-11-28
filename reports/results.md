@@ -1,18 +1,41 @@
 # Experiment results — research evaluation
 
-**Status:** no requested E1–E7 experiment was run. All experiment metrics below
-are **not measured**; this is a blocker/status report, not evidence for or against
-the cascade claims. No synthetic results are substituted.
+## Tier 1 and calibration
 
-## E1 — Detection quality
+XGBoost won the multiclass validation comparison. On the full test split, the
+served seed achieved macro-F1 0.96933 (95% bootstrap CI 0.96512 to 0.97343).
+Removing destination port and refitting on full training data reduced macro-F1
+to 0.96682. The paired improvement with port was 0.00250 (95% CI 0.00060 to
+0.00443). This result measures dependence on port in these captures.
+[Class results](tier1_class_results.json) and [port ablation](port_ablation.json).
 
-| Task | Tier-1 only precision / recall / F1 | Full cascade precision / recall / F1 | Status |
-| --- | --- | --- | --- |
-| Binary | not measured | not measured | Awaiting final benchmark and fitted cascade |
-| Multiclass | not measured | not measured | Awaiting final benchmark and fitted cascade |
+Isotonic calibration reduced test ECE from 0.0007245 to 0.0001699, Brier score
+from 0.0017164 to 0.0014705, and log loss from 0.0049009 to 0.0037941.
+[Calibration report](calibration_report.json).
 
-The requested Tier-2-to-label conventions (including `Needs Human Review`
-counted as flagged) have not been evaluated.
+| Profile | Test escalation | Tier-1 errors captured (of 436) |
+| --- | ---: | ---: |
+| p05 | 4.98% | 432 |
+| p10 | 9.97% | 433 |
+| p15 | 15.11% | 433 |
+
+At p10, the 95% bootstrap intervals were 9.89% to 10.05% for escalation and
+98.39% to 100% for error capture. [Gate report](gate_report.json).
+
+## Real-model reliability
+
+Fourteen of 200 stratified test flows escalated. All 40 returned responses
+parsed as JSON objects. Thirteen flows exhausted their retries and fell back
+to human review (92.9%, bootstrap 95% CI 78.6% to 100%). The final failed
+attempts had validation errors in both the explanation and technique fields.
+No technique ID was emitted, so the grounded-ID rate has no denominator.
+The run used 122,436 input and 4,419 output tokens and took 596.9 seconds.
+[Run statistics](run_stats_real200.json) and [reliability audit](tier2_reliability.json).
+
+## E1 detection quality
+
+The full Tier-1 comparison is complete. The end-to-end experiment on the
+2,000-flow evaluation sample is pending. [Benchmark](tier1_benchmark.json).
 
 ## E2 — Cost and coverage
 
@@ -49,10 +72,10 @@ claim is therefore **not established**.
 
 | Measure | Result |
 | --- | --- |
-| Unseen-class escalation rate | not measured |
+| Unseen-class escalation rate | 25/47 (53.2%, bootstrap 95% CI 40.4% to 68.1%) |
 | Tier-2 verdict quality on unseen classes | not measured |
 
-Preprocessing produced 47 held-out flows. [Split summary](split_summary.json)
+The 47-flow holdout contained 36 Infiltration flows (14 escalated) and 11 Other flows (all escalated). [Gate report](gate_report.json).
 
 ## E6 — ATT&CK mapping
 

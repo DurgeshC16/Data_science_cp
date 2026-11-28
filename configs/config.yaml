@@ -137,8 +137,8 @@ tier1:
 # fitted values are written to reports/calibration_report.json and
 # reports/gate_report.json. The thresholds below stay PLACEHOLDERS until then.
 gate:
-  max_prob_threshold: 0.75       # PLACEHOLDER, replaced by the fitted value
-  entropy_threshold: 1.0         # PLACEHOLDER, replaced by the fitted value
+  max_prob_threshold: 0.9999523936038685
+  entropy_threshold: 0.00052140998812787
   target_escalation_rate_min: 0.05
   target_escalation_rate_max: 0.15
   # Score the gate with calibrated probabilities (requires `make calibrate-*`).

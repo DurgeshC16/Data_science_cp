@@ -1276,3 +1276,32 @@ documentation for all objectives.
 - Port ablation refit in progress. Model weights and paths to local accounts are excluded from publication. Timing measurements reflect this laptop, including concurrent development workloads.
 ### Verification
 - make tier1-benchmark DATASET=cicids2017; make select-model; make tier1-class-results. Confirmed all 18 run records and all six confusion figures. Suite 179 passed; make lint passed.
+
+## Phase B closure and Phase C measurements (2026-11-29)
+
+### Done
+- Refit the selected XGBoost configuration on all training rows after removing destination_port. Fitted isotonic calibration on calibration rows and thresholds on validation rows. Promoted gate settings using the recorded hashes and measured values.
+### Decisions
+- Compare the two port conditions on the same full test rows and bootstrap their paired macro-F1 difference. Report p05 and p15 as observed even when they slightly miss their nominal rates.
+### Metrics
+- With minus without port macro-F1 was 0.00250 (95% CI 0.00060 to 0.00443). See reports/port_ablation.json.
+- Raw versus calibrated test ECE 0.0007245 versus 0.0001699, Brier 0.0017164 versus 0.0014705, log loss 0.0049009 versus 0.0037941. See reports/calibration_report.json.
+- p10 escalated 50,318 of 504,463 test flows (9.97%; CI 9.89% to 10.05%) and captured 433 of 436 errors (99.31%; CI 98.39% to 100%). On the 47 zero-day flows, 14 of 36 Infiltration and 11 of 11 Other escalated (combined 25/47, bootstrap CI 40.4% to 68.1%). See reports/gate_report.json.
+### Open issues
+- The 47-flow holdout limits unseen-class inference. These figures measure the gate's routing, before downstream LLM decisions.
+### Verification
+- make port-ablation; python -m src.tier1.calibrate --dataset cicids2017 --tasks multiclass --families xgboost --seeds 42; python -m src.gate.gate with the same options; make select-gate. Suite 179 passed and lint passed.
+
+## Phase D comparison and Phase E real-model checkpoint (2026-11-29)
+
+### Done
+- Compared local BGE-small-en-v1.5 with two chunk sizes on the frozen development queries. Scored and audited the seeded 200-flow real-LLM run. Resumed the interrupted zero-day run from its local cache after restarting Ollama.
+### Decisions
+- Retain the original development winner. Keep the prompt fixed after viewing held-out outcomes. Keep all raw responses and flow records local.
+### Metrics
+- BGE development Recall@3 was 4/30 with 150-token chunks and 0/30 with 300-token chunks; the selected MiniLM diversity policy scored 7/30. See reports/retrieval_embedding_dev.json and reports/retrieval_eval.json. Human review remains outstanding.
+- 14/200 escalated, 40 calls, 40 JSON objects, 13/14 retries and 13/14 fallbacks (95% bootstrap CI 78.6% to 100%). All 13 final rejected outputs failed both the explanation and technique fields. No accepted record emitted an ID; grounded-ID rate not measured. Mean and p95 latency in reports/tier2_reliability.json. Total 122,436 input tokens, 4,419 output tokens and 596.9 s.
+### Open issues
+- Full evaluation sample, ablations and human ratings remain pending. JSON parsing alone substantially overstates useful output validity.
+### Verification
+- make kb-compare EMBEDDING_PATH=models/retrieval_candidates/bge-small-en-v1.5 "CHUNK_SIZES=150 300"; python -m src.cli run --processed --concurrency 1 --input data/processed/cicids2017_test.parquet --sample-size 200 --out reports/private_runs/real200.jsonl --stats reports/run_stats_real200.json --samples-dir reports/tier2_samples/real200; make tier2-reliability. make test and make lint passed.

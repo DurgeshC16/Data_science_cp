@@ -328,7 +328,13 @@ class CascadePipeline:
             if self.shap_explainer is None:
                 raise RuntimeError("SHAP explainer is not configured for this Tier-1 model")
             started = time.perf_counter()
-            shap_features = self.shap_explainer.explain(item["model_flow"])
+            if isinstance(self.shap_explainer, Tier1TreeExplainer):
+                shap_features = self.shap_explainer.explain(
+                    item["model_flow"], self.config.shap.top_k_features,
+                    target_label=item["tier1_label"],
+                )
+            else:
+                shap_features = self.shap_explainer.explain(item["model_flow"])
             local["shap_features"] = shap_features
             local["shap_ms"] = (time.perf_counter() - started) * 1000.0
 

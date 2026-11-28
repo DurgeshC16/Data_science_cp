@@ -1,0 +1,392 @@
+{
+  "git_commit": "ab526ee599fb2fb51ae7bf9dab9e6a8695d12d68",
+  "config": {
+    "project_name": "cascade-xid",
+    "seed": 42,
+    "paths": {
+      "raw": "data\\raw",
+      "interim": "data\\interim",
+      "processed": "data\\processed",
+      "kb": "data\\kb",
+      "models": "models",
+      "reports": "reports",
+      "figures": "reports\\figures"
+    },
+    "data": {
+      "dataset": "cicids2017",
+      "raw_glob": "*.csv",
+      "label_column": "label",
+      "flow_id_column": null,
+      "drop_columns": [],
+      "dev_sample": null,
+      "label_map": "configs\\label_map.yaml"
+    },
+    "split": {
+      "train": 0.6,
+      "val": 0.1,
+      "calibration": 0.1,
+      "test": 0.2,
+      "stratify": true
+    },
+    "preprocess": {
+      "impute_strategy": "median",
+      "max_column_missing_fraction": 0.3,
+      "drop_constant_columns": true,
+      "drop_duplicate_rows": true,
+      "scaling": "standard",
+      "class_weighting": "balanced",
+      "identifier_patterns": [
+        "(^|_)ip(_|$)",
+        "(^|_)ips?$",
+        "(^|_)flow_id(_|$)",
+        "(^|_)timestamp(_|$)",
+        "(^|_)mac(_|$)",
+        "(^|_)address(_|$)",
+        "(^|_)src(_|$)",
+        "(^|_)dst(_|$)",
+        "(^|_)host(_|$)"
+      ],
+      "extra_identifier_columns": [],
+      "zeroday_classes": [
+        "Other",
+        "Infiltration"
+      ],
+      "zeroday_max_classes": 2
+    },
+    "tier1": {
+      "model": "xgboost",
+      "calibration": "isotonic",
+      "families": [
+        "random_forest",
+        "xgboost",
+        "mlp"
+      ],
+      "tasks": [
+        "binary",
+        "multiclass"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "n_jobs": -1,
+      "inference_n_jobs": 1,
+      "optuna": {
+        "train_sample_cap": 50000,
+        "n_trials": 20,
+        "time_budget_seconds": 600.0
+      },
+      "selection": {
+        "metric": "macro_f1",
+        "max_p95_latency_ms": 25.0,
+        "tie_breaker": "accuracy"
+      },
+      "benchmark": {
+        "latency_calls": 1000,
+        "warmup_calls": 50,
+        "batch_size": 1024,
+        "throughput_max_rows": 50000,
+        "torch_threads": 1
+      },
+      "random_forest": {
+        "n_estimators_max": 500,
+        "max_depth_max": 40,
+        "min_samples_leaf_max": 20
+      },
+      "xgboost": {
+        "n_estimators_max": 500,
+        "max_depth_max": 10,
+        "learning_rate_min": 0.01,
+        "learning_rate_max": 0.3
+      },
+      "mlp": {
+        "hidden_layer_options": [
+          [
+            64,
+            32
+          ],
+          [
+            128,
+            64
+          ],
+          [
+            128,
+            64,
+            32
+          ]
+        ],
+        "epochs": 60,
+        "batch_size": 256,
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "dropout": 0.1,
+        "patience": 8
+      }
+    },
+    "gate": {
+      "max_prob_threshold": 0.75,
+      "entropy_threshold": 1.0,
+      "target_escalation_rate_min": 0.05,
+      "target_escalation_rate_max": 0.15,
+      "use_calibrated_probabilities": true,
+      "calibrator_fit_split": "calibration",
+      "threshold_fit_split": "val",
+      "grid_steps": 101,
+      "entropy_base": "natural"
+    },
+    "shap": {
+      "top_k_features": 3,
+      "benchmark_calls": 100,
+      "benchmark_warmup_calls": 10,
+      "feature_dictionary_path": "configs\\feature_dictionary.yaml",
+      "attack_lookup_path": "configs\\attack_lookup.yaml"
+    },
+    "rag": {
+      "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "index_path": "models\\kb_index\\faiss.index",
+      "passages_path": "models\\kb_index\\documents.jsonl",
+      "top_k": 5,
+      "min_score": 0.0,
+      "serving_mode": "dense_unique",
+      "candidate_pool": 20,
+      "chunk_tokens": 300,
+      "overlap_tokens": 50,
+      "embedding_batch_size": 64,
+      "hybrid_alpha": 0.5,
+      "cve_path": "data\\kb\\cve_curated.csv",
+      "retrieval_eval_path": "data\\kb\\retrieval_eval.csv",
+      "retrieval_report_path": "reports\\retrieval_eval.json"
+    },
+    "llm": {
+      "backend": "ollama",
+      "base_url": "http://localhost:11434",
+      "model": "llama3.1:8b",
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "timeout_seconds": 120,
+      "require_grounded_ids": true,
+      "max_retries": 2,
+      "cache_path": "models\\tier2_cache.json"
+    },
+    "pipeline": {
+      "batch_size": 256,
+      "tier2_concurrency": 4,
+      "run_stats_path": "reports\\run_stats.json"
+    },
+    "eval": {
+      "sample_cap": 2000,
+      "calibration_bins": 15,
+      "bootstrap_resamples": 1000,
+      "confidence_level": 0.95,
+      "metrics": [
+        "accuracy",
+        "macro_f1",
+        "per_class_recall",
+        "escalation_rate",
+        "tier2_latency_ms"
+      ]
+    }
+  },
+  "dataset": "cicids2017",
+  "generated_at": "2026-11-28T12:33:13+00:00",
+  "method": "isotonic",
+  "fit_split": "calibration",
+  "bins": 15,
+  "classes_by_task": {
+    "multiclass": [
+      "Botnet/Mirai",
+      "BruteForce",
+      "DDoS",
+      "DoS",
+      "Normal",
+      "PortScan/Recon",
+      "WebAttack"
+    ]
+  },
+  "runs": [
+    {
+      "task": "multiclass",
+      "family": "xgboost",
+      "seed": 42,
+      "model_path": "models\\tier1\\cicids2017_multiclass_xgboost_seed42.joblib",
+      "calibrator_path": "models\\tier1\\cicids2017_multiclass_xgboost_seed42_calibrator.joblib",
+      "calibrator_size_bytes": 4514,
+      "method": "isotonic",
+      "classes": [
+        "Botnet/Mirai",
+        "BruteForce",
+        "DDoS",
+        "DoS",
+        "Normal",
+        "PortScan/Recon",
+        "WebAttack"
+      ],
+      "n_calibrator_inputs": 252232,
+      "identity_classes": {},
+      "fit_split": "calibration",
+      "metrics": {
+        "train": {
+          "raw": {
+            "accuracy": 0.9991879153343919,
+            "mean_confidence": 0.9998131034966175,
+            "ece": 0.0006280742313593351,
+            "brier": 0.0014992985243625382,
+            "log_loss": 0.003958257762053043,
+            "n_samples": 1513389,
+            "n_bins": 15
+          },
+          "calibrated": {
+            "accuracy": 0.999409272830713,
+            "mean_confidence": 0.9990910882996085,
+            "ece": 0.00035500843584836285,
+            "brier": 0.0011147162514291464,
+            "log_loss": 0.0023784529559615192,
+            "n_samples": 1513389,
+            "n_bins": 15
+          }
+        },
+        "val": {
+          "raw": {
+            "accuracy": 0.9990207389258259,
+            "mean_confidence": 0.9998089668738768,
+            "ece": 0.0008016719907099519,
+            "brier": 0.001839124182636224,
+            "log_loss": 0.005396002575886518,
+            "n_samples": 252231,
+            "n_bins": 15
+          },
+          "calibrated": {
+            "accuracy": 0.9990921020810289,
+            "mean_confidence": 0.9990754644762619,
+            "ece": 0.00015276369335932792,
+            "brier": 0.001590084646863873,
+            "log_loss": 0.004204081693659466,
+            "n_samples": 252231,
+            "n_bins": 15
+          }
+        },
+        "calibration": {
+          "raw": {
+            "accuracy": 0.9989335215198706,
+            "mean_confidence": 0.9997948215308291,
+            "ece": 0.0008685787397513561,
+            "brier": 0.00198922431815419,
+            "log_loss": 0.0056661173979180406,
+            "n_samples": 252232,
+            "n_bins": 15
+          },
+          "calibrated": {
+            "accuracy": 0.9990683180563925,
+            "mean_confidence": 0.9990176634604011,
+            "ece": 0.0001286873058926646,
+            "brier": 0.0016007699805766188,
+            "log_loss": 0.0033046599456924538,
+            "n_samples": 252232,
+            "n_bins": 15
+          }
+        },
+        "test": {
+          "raw": {
+            "accuracy": 0.9990722808213883,
+            "mean_confidence": 0.9997941448706806,
+            "ece": 0.0007244633704633353,
+            "brier": 0.0017164157809644494,
+            "log_loss": 0.004900930853432555,
+            "n_samples": 504463,
+            "n_bins": 15
+          },
+          "calibrated": {
+            "accuracy": 0.9991357146113788,
+            "mean_confidence": 0.9990431066835487,
+            "ece": 0.0001699073243235281,
+            "brier": 0.001470469651811873,
+            "log_loss": 0.0037941296433899375,
+            "n_samples": 504463,
+            "n_bins": 15
+          }
+        }
+      },
+      "reliability_curve_test": {
+        "raw": {
+          "confidence": [
+            0.3957391083240509,
+            0.5151602506637574,
+            0.559289388358593,
+            0.637362825870514,
+            0.7034872122432875,
+            0.7684795221974773,
+            0.8355544527371724,
+            0.903926048063694,
+            0.9999142916372473
+          ],
+          "accuracy": [
+            1.0,
+            0.4666666666666667,
+            0.5625,
+            0.56,
+            0.43478260869565216,
+            0.6451612903225806,
+            0.7333333333333333,
+            0.7819548872180451,
+            0.999260154038706
+          ],
+          "count": [
+            1.0,
+            15.0,
+            16.0,
+            25.0,
+            23.0,
+            31.0,
+            60.0,
+            133.0,
+            504159.0
+          ]
+        },
+        "calibrated": {
+          "confidence": [
+            0.45679800633743883,
+            0.5140691080760238,
+            0.5593889636161004,
+            0.6309071810550894,
+            0.6883697375284488,
+            0.7719978078200446,
+            0.8259511545033422,
+            0.9078384041058158,
+            0.9995424124218267
+          ],
+          "accuracy": [
+            0.5,
+            0.6825396825396826,
+            0.5267857142857143,
+            0.6140350877192983,
+            0.7475728155339806,
+            0.7272727272727273,
+            0.6666666666666666,
+            0.9210789210789211,
+            0.9996143079810415
+          ],
+          "count": [
+            2.0,
+            63.0,
+            112.0,
+            57.0,
+            103.0,
+            55.0,
+            78.0,
+            1001.0,
+            502992.0
+          ]
+        }
+      },
+      "figure": "reports\\figures\\tier1_reliability_multiclass_xgboost.png"
+    }
+  ],
+  "definitions": {
+    "ece": "top-1 expected calibration error, equal-width confidence bins",
+    "brier": "mean squared error between the probability vector and the one-hot label (multiclass Brier score)",
+    "log_loss": "mean negative log likelihood of the true class",
+    "multiclass_note": "per-class one-vs-rest calibration, then row renormalisation (an approximation for >2 classes)",
+    "test_usage": "test metrics are reported only; they never influence the calibrator"
+  }
+}

@@ -132,3 +132,11 @@ tier1-class-results:
 .PHONY: e7-ratings
 e7-ratings:
 	@$(VENV_PY) -m src.eval.rater_agreement --config $(CONFIG)
+
+.PHONY: tier2-reliability
+tier2-reliability:
+	@$(VENV_PY) -m src.eval.reliability --config $(CONFIG) --stats reports/run_stats_real200.json --samples reports/tier2_samples/real200 --records reports/private_runs/real200.jsonl --out reports/tier2_reliability.json
+
+.PHONY: e3-error-capture
+e3-error-capture:
+	@$(VENV_PY) -m src.eval.routing_control --config $(CONFIG)

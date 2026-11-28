@@ -190,11 +190,13 @@ class Tier1TreeExplainer:
         self,
         flow: pd.DataFrame | pd.Series | dict[str, float],
         top_k: int | None = None,
+        target_label: str | None = None,
     ) -> list[dict[str, Any]]:
         """Explain one flow with the top-k signed Attack contributions.
 
         Args:
             flow: one row keyed by model feature names.
+            target_label: served multiclass verdict, including calibration when available.
             top_k: maximum number of feature records to return; defaults to the
                 configured value (3).
 
@@ -219,7 +221,7 @@ class Tier1TreeExplainer:
         ordered = frame[self.model.feature_columns].apply(pd.to_numeric, errors="raise")
         values = self._explainer.shap_values(ordered.to_numpy(dtype=float))
         binary = set(self.model.labels) == {"Normal", "Attack"}
-        label = "Attack" if binary else str(self.model.predict(ordered)[0])
+        label = "Attack" if binary else (target_label or str(self.model.predict(ordered)[0]))
         class_index = self.model.labels.index(label)
         contributions = _class_shap_values(
             values, class_index, len(self.model.feature_columns)

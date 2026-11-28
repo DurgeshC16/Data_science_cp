@@ -247,16 +247,18 @@ Status: not started (needs real escalated cases and raters).
 
 ## 16.6 Traceability: objective → experiment → code → status
 
-| Objective | Experiments | Main code | Blocking items (see [roadmap](14_project_status_and_roadmap.md)) |
+Current scorecard as of 2026-11-29. Earlier objective descriptions retain their historical status.
+
+| Objective | Experiment and code | Status | Evidence or missing observation |
 | --- | --- | --- | --- |
-| O1 | E1 (Tier-1 arm), port ablation | `src/data/*`, `src/tier1/train.py` | benchmark resume, duplicate-column fix |
-| O2 | E1, E3 | `src/tier1/calibrate.py`, `src/gate/gate.py`, `src/eval/` (to write) | O1; random-escalation control |
-| O3 | E2, E3 | `src/pipeline/cascade.py`, `src/eval/` | O2, Ollama, raw-flow export |
-| O4 | E4, E6, retrieval eval | `src/explain/*`, `src/rag/*`, `src/tier2/*` | grounding enforcement, feature dictionary, human review |
-| O5 | E4, fault-injection tests | `src/tier2/validate.py` | cache-key fix |
-| O6 | E5 | `src/gate/gate.py`, `src/eval/` | multiclass gate run |
-| O7 | all | `Makefile`, `configs/`, reports | Ollama setup |
-| O8 | E7 | `src/eval/` export | raters |
+| O1 | Tier-1 benchmark and port ablation, src/tier1 and src/eval/port_ablation.py | Met | [18 fits](../reports/tier1_benchmark.json), [class intervals](../reports/tier1_class_results.json), [port ablation](../reports/port_ablation.json) |
+| O2 | Calibration and gate, E1 and E3 | Not measured in full | [Calibration](../reports/calibration_report.json) and [routing](../reports/gate_report.json) measured. Final E3 quality comparison pending. |
+| O3 | E2 and E3, src/eval/experiments.py | Not measured in full | [Real cost counters](../reports/run_stats_real200.json). Profile comparison pending. No currency price supplied. |
+| O4 | Retrieval, E4 and E6 | Not met | [Provisional held-out Recall@3](../reports/retrieval_eval.json) below target; human-reviewed accuracy [not measured](../reports/e6.json). |
+| O5 | E4 and src/tier2/validate.py | Not measured in full | [Real retry and fallback rates](../reports/tier2_reliability.json); mock fault tests and cache invalidation implemented. |
+| O6 | E5 and src/gate/gate.py | Not measured in full | [Routing on all 47 held-out flows](../reports/gate_report.json). Final verdict analysis pending. |
+| O7 | Local execution and reproducibility | Not measured in full | [Real local run](../reports/run_stats_real200.json). Independent clean-clone reproduction pending. |
+| O8 | E7 and src/eval/rater_agreement.py | Not measured | Two completed independent rating sheets needed. |
 
 ## 16.7 How these objectives are used
 

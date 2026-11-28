@@ -32,10 +32,15 @@ unreviewed candidate query set; see `reports/retrieval_eval.json`.
 
 ### Detection, cost, baselines, ablations and zero-day evaluation
 
-E1–E5 results are **not measured**. This includes binary/multiclass detection
-quality, gate-profile cost and latency, LLM-every-flow and random-escalation
-baselines, Tier-2 ablations, and zero-day holdout quality. The experiment status
-table and reasons are in `reports/results.md`.
+The served XGBoost model scored 0.96933 test macro-F1 (95% CI 0.96512 to
+0.97343). Without port it scored 0.96682. The calibrated p10 gate captured
+433 of 436 errors and escalated 50,318 of 504,463 test flows. The small
+zero-day holdout had 25 escalations among 47 flows. [Class results](tier1_class_results.json),
+[port ablation](port_ablation.json) and [gate report](gate_report.json).
+
+The real-generation run on 200 flows produced 13 human-review fallbacks among 14
+escalated cases. Equal escalation count alone cannot establish equal token
+cost or improved final classification. [Tier-2 audit](tier2_reliability.json).
 
 ### Retrieval
 
@@ -67,9 +72,9 @@ negative findings, after the held-out experiments are run.
 ## Threats to Validity and Limitations
 
 - This is a research prototype. CICIDS2017 labels and capture-specific ports limit external validity.
-- The zero-day split contains 47 flows. Port shortcut sensitivity remains unmeasured.
+- The zero-day split contains 47 flows. The port ablation measures within-capture sensitivity. Generalization beyond CICIDS2017 remains unmeasured.
 - ATT&CK accuracy requires reviewed mappings and query labels. The KB contains one sourced CVE record. [Corpus metadata](../data/kb/attack_source.json)
-- Tier-2 flow quality, GPU-hour cost and human ratings remain unmeasured.
+- Human-rated quality and monetary cost remain unmeasured.
 
 ## References
 

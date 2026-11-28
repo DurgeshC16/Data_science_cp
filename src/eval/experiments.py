@@ -96,9 +96,14 @@ def evaluate(experiment: str, cfg: Config) -> None:
             persist()
             return
 
-    pipeline = load_cascade_from_artifacts(cfg.data.dataset, "p10", config=cfg)
+    pipeline = load_cascade_from_artifacts(cfg.data.dataset, "p10", config=cfg, tier2_concurrency=1)
+    result["evaluation_concurrency"] = pipeline.tier2_concurrency
     pipeline.processed_input = True
-    frame = _sample(cfg, "zeroday_test" if experiment == "e5" else "test")
+    frozen = private / "frozen_sample.parquet"
+    if experiment == "e3" and frozen.exists():
+        frame = pd.read_parquet(frozen)
+    else:
+        frame = _sample(cfg, "zeroday_test" if experiment == "e5" else "test")
     ids = frame["flow_id"].astype(str).to_numpy()
     truth = frame["multiclass_label"].to_numpy()
     labels = pipeline.model.labels
@@ -239,6 +244,8 @@ def evaluate(experiment: str, cfg: Config) -> None:
     result["n"] = len(frame)
     result["tier1"] = compute_metrics(truth, initial, sorted(set(truth) | set(labels)))
     result["arms"] = {}
+    result["status"] = "in progress"
+    persist()
     original_shap, original_rag = pipeline.shap_explainer, pipeline.retriever
     all_predictions = {}
     first_call_predictions = {}
@@ -526,6 +533,9 @@ def evaluate(experiment: str, cfg: Config) -> None:
             cfg,
         )
         persist()
+
+    result["status"] = "complete"
+    persist()
 
 
 if __name__ == "__main__":
