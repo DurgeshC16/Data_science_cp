@@ -64,10 +64,11 @@ retrieval on its current provisional query set (`reports/retrieval_eval.json`).
 That set is unreviewed, so the result motivates query/label review and a rerun;
 it does not establish which retrieval method is generally superior.
 
-The central detection claim—that confidence gating improves on random
-escalation at equal cost—is **not established** because E1 and E3 are not
-measured (`reports/results.md`). TODO: discuss the measured result, including
-negative findings, after the held-out experiments are run.
+At equal escalation count the gate captured 433 of the 436 test errors,
+compared with 46 for random routing. The paired gain in error capture was
+88.76 percentage points (95% CI 85.77 to 91.51). Real-generation comparisons
+are needed to establish final classification quality and compute cost.
+[E3 routing control](e3_error_capture.json).
 
 ## Threats to Validity and Limitations
 

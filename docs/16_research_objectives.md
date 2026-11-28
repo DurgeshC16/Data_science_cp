@@ -252,7 +252,7 @@ Current scorecard as of 2026-11-29. Earlier objective descriptions retain their 
 | Objective | Experiment and code | Status | Evidence or missing observation |
 | --- | --- | --- | --- |
 | O1 | Tier-1 benchmark and port ablation, src/tier1 and src/eval/port_ablation.py | Met | [18 fits](../reports/tier1_benchmark.json), [class intervals](../reports/tier1_class_results.json), [port ablation](../reports/port_ablation.json) |
-| O2 | Calibration and gate, E1 and E3 | Not measured in full | [Calibration](../reports/calibration_report.json) and [routing](../reports/gate_report.json) measured. Final E3 quality comparison pending. |
+| O2 | Calibration and gate, E1 and E3 | Not measured in full | [Calibration](../reports/calibration_report.json) and [routing](../reports/gate_report.json) measured. [Equal-count error capture](../reports/e3_error_capture.json) measured. Final E3 quality comparison pending. |
 | O3 | E2 and E3, src/eval/experiments.py | Not measured in full | [Real cost counters](../reports/run_stats_real200.json). Profile comparison pending. No currency price supplied. |
 | O4 | Retrieval, E4 and E6 | Not met | [Provisional held-out Recall@3](../reports/retrieval_eval.json) below target; human-reviewed accuracy [not measured](../reports/e6.json). |
 | O5 | E4 and src/tier2/validate.py | Not measured in full | [Real retry and fallback rates](../reports/tier2_reliability.json); mock fault tests and cache invalidation implemented. |

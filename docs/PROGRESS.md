@@ -1305,3 +1305,16 @@ documentation for all objectives.
 - Full evaluation sample, ablations and human ratings remain pending. JSON parsing alone substantially overstates useful output validity.
 ### Verification
 - make kb-compare EMBEDDING_PATH=models/retrieval_candidates/bge-small-en-v1.5 "CHUNK_SIZES=150 300"; python -m src.cli run --processed --concurrency 1 --input data/processed/cicids2017_test.parquet --sample-size 200 --out reports/private_runs/real200.jsonl --stats reports/run_stats_real200.json --samples-dir reports/tier2_samples/real200; make tier2-reliability. make test and make lint passed.
+
+## E3 full-test routing arm (2026-11-29)
+
+### Done
+- Compared the frozen p10 gate and a seed-42 uniform draw without replacement on identical test flows. Saved the stratified E3 sample privately for the downstream real-generation arms.
+### Decisions
+- Condition the paired capture interval on observed errors and the seeded control. Separate the routing endpoint from end-to-end correction and token cost.
+### Metrics
+- Each arm escalated 50,318 of 504,463. Among 436 Tier-1 errors, gate captured 433 and random captured 46. Difference 0.88761 (paired 95% CI 0.85774 to 0.91514). reports/e3_error_capture.json.
+### Open issues
+- Final cascade quality at equal attempt count is pending. Monetary cost is not measured.
+### Verification
+- make e3-error-capture. Latest full suite 179 passed; lint passed.

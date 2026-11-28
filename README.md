@@ -116,8 +116,7 @@ Tier-1 benchmark supports checkpointed tuning and final fits. The selected
 serving task is multiclass tree classification. Local generation with the
 configured Ollama model has been verified. [Progress log](docs/PROGRESS.md)
 
-Held-out Recall@3 was 4/30 on unreviewed retrieval queries. Cascade accuracy,
-equal-cost gating benefit and human-rated usefulness require additional evidence.
+Held-out Recall@3 was 4/30 on unreviewed retrieval queries. On 504,463 test flows the gate captured 433 of 436 Tier-1 errors versus 46 for random routing at the same escalation count. In the 200-flow local-LLM run, 13 of 14 escalations fell back to human review. Final equal-cost cascade quality and human-rated usefulness require additional evidence.
 [Research results](reports/results.md)
 
 ## Repository structure

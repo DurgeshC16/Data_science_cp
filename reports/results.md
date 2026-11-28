@@ -48,16 +48,15 @@ The full Tier-1 comparison is complete. The end-to-end experiment on the
 GPU-hour price and per-token prices are not configured, so no cost assumption
 can be stated. The cost-vs-F1 Pareto figure was **not generated**.
 
-## E3 — Baselines
+## E3 routing control
 
-| Baseline | Quality at comparable cost | Status |
-| --- | --- | --- |
-| Tier-1 only | not measured | No held-out flows/model artifacts |
-| LLM on every flow (random subsample, extrapolated) | not measured | Local Ollama unavailable; no flows |
-| Random escalation at gate-matched rate | not measured | No held-out flows or fitted gate profile |
-
-The equal-cost random-escalation control has not been run; the central gating
-claim is therefore **not established**.
+On the same 504,463 test flows, each policy escalated exactly 50,318 flows.
+The p10 gate captured 433/436 Tier-1 errors (99.31%). Seeded random escalation
+captured 46/436 (10.55%). The paired difference was 88.76 percentage points
+(95% bootstrap CI 85.77 to 91.51), conditional on this model and random draw.
+This comparison measures the opportunity for Tier 2 to correct errors.
+Final quality and retry/token cost require the generated answers for both
+policies. [E3 error-capture report](e3_error_capture.json).
 
 ## E4 — Tier-2 ablations
 
