@@ -83,7 +83,7 @@ tier1:
   # Default family consumed by later phases. The benchmark's selection rule
   # below names the champion in reports/tier1_benchmark.json; update this value
   # if the reported choice differs.
-  model: random_forest        # random_forest | xgboost | mlp
+  model: xgboost
   calibration: isotonic       # none | isotonic | sigmoid
   families: [random_forest, xgboost, mlp]
   tasks: [binary, multiclass]

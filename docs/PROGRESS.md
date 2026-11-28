@@ -1262,3 +1262,17 @@ documentation for all objectives.
 - Awaiting completion of final training and downstream runs. The BGE comparison uses development queries only.
 ### Verification
 - make test and make lint. The regression test covers ranking several passages for the same technique.
+
+## Phase B benchmark results (2026-11-28)
+
+### Done
+- Completed 18 full-training fits, spanning both tasks, all three families and three configured seeds. Generated six confusion figures. Promoted the multiclass XGBoost family from chosen_default through make select-model. Wrote individual class recall and confidence intervals for the served seed.
+### Decisions
+- Select only on the validation metric and validation-row latency within the multiclass tree candidates. Intervals are row bootstrap intervals conditional on this dataset and fitted seed. The table separately reports seed-to-seed variation.
+### Metrics
+- Three-seed mean multiclass test macro-F1 was 0.96933 for XGBoost, 0.87486 for RF, and 0.73421 for MLP. Mean XGBoost p95 single-flow latency was 0.523 ms. See reports/tier1_benchmark.json and its Markdown companion.
+- Served seed 42 test macro-F1 was 0.96933 (95% CI 0.96512 to 0.97343). Recall was 0.97692 for Botnet/Mirai (390 cases), 0.98368 for WebAttack (429 cases) and 0.99891 for BruteForce (1,831 cases). See reports/tier1_class_results.json for all classes and intervals.
+### Open issues
+- Port ablation refit in progress. Model weights and paths to local accounts are excluded from publication. Timing measurements reflect this laptop, including concurrent development workloads.
+### Verification
+- make tier1-benchmark DATASET=cicids2017; make select-model; make tier1-class-results. Confirmed all 18 run records and all six confusion figures. Suite 179 passed; make lint passed.
