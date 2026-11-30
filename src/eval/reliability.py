@@ -11,6 +11,7 @@ from sklearn.metrics import f1_score
 from src.eval.port_ablation import paired_f1_interval
 from src.config import Config, DEFAULT_CONFIG_PATH, load_config
 from src.schema import OutputRecord
+from src.tier2.validate import _cited_attack_ids
 from src.tier1.train import _git_commit
 
 
@@ -29,13 +30,14 @@ def audit(
     if len(flows) != stats["total_flows"] or len(routed) != stats["escalated"]:
         raise ValueError("record counts differ from run telemetry")
     attempts, latencies, valid, retries, fallback, grounded = [], [], [], [], [], []
+    numeric_warnings = []
     explanations = {}
     reasons = Counter()
     ids = {}
     with cfg.rag.passages_path.open(encoding="utf8") as handle:
         for line in handle:
             doc = json.loads(line)
-            ids[doc["document_id"]] = doc.get("technique_id")
+            ids[doc["document_id"]] = _cited_attack_ids([doc])
     for flow in routed:
         sample = json.loads(
             (samples / f"{flow.flow_id}.json").read_text(encoding="utf8")
@@ -49,6 +51,11 @@ def audit(
                 valid.append(isinstance(json.loads(raw), dict))
             except ValueError:
                 valid.append(False)
+        if not parsed["fallback_used"]:
+            numeric_warnings.append(any(
+                w.startswith("explanation_cites_feature_values_not_in_input:")
+                for w in parsed["warnings"]
+            ))
         if parsed["fallback_used"]:
             text = "\n".join(parsed["warnings"])
             for field in (
@@ -63,7 +70,7 @@ def audit(
         if flow.attack_technique:
             # Look up retrieved document ids in the local index sidecar.
             grounded.append(
-                any(flow.attack_technique == ids.get(p) for p in flow.evidence_used)
+                any(flow.attack_technique in ids[p] for p in flow.evidence_used)
             )
         for m in sample["call_metrics"]:
             attempts.append(m)
@@ -149,6 +156,9 @@ def audit(
         binary_truth, after_binary, before_binary, ["Normal", "Attack"], cfg
     )
     result["pilot_detection"] = tasks
+    result["malformed_or_non_object_among_returned_outputs"] = rate([not v for v in valid])
+    result["numeric_value_warning_among_accepted_explanations"] = rate(numeric_warnings)
+    result["unsupported_among_emitted_technique_ids"] = rate([not g for g in grounded])
     dest.write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
 
 

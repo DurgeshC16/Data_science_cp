@@ -1359,3 +1359,17 @@ documentation for all objectives.
 - The 2,000-flow frozen run and full ablations are in progress. Human rating, mapping review and monetary pricing remain outstanding or unavailable.
 ### Verification
 - Reproduce with make e4-validator-pilot using the preserved private 200-flow records and original Tier-2 samples. Full suite 182 passed and make lint passed.
+
+## O5 reliability denominators and O7 clean-checkout check (2026-11-30)
+
+### Done
+- Audited malformed JSON, explanation-number warnings and unsupported technique IDs using saved outputs. Added a flow-bootstrap resource extrapolation for the E3 always-on subsample and removed stale status text from the report draft.
+- A fresh GitHub clone exposed a missing required notebooks directory. Added its empty Git placeholder.
+### Decisions
+- Count numeric warnings among accepted generated explanations. A rejected response never reaches that numeric check. Extrapolate attempts and tokens by resampling complete flows including their retries.
+### Metrics
+- Pilot: 0/40 returned outputs were malformed or non-object JSON; 0/1 accepted explanations had a numeric-value warning. Both empirical 95% bootstrap intervals are [0, 0]; the latter denominator is one. No validated technique IDs were emitted, so unsupported-ID rate is not measured. See reports/tier2_reliability.json.
+### Open issues
+- Clean-clone reproduction of full training and all LLM generations is not measured. The larger local evaluation is running. No monetary price is available.
+### Verification
+- make tier2-reliability, make lint and make test (182 passed). Before adding the directory placeholder, the fresh clone passed 181 tests and failed the notebooks directory assertion. A clean replay of the published benchmark summary matched all metric fields; the active gate configuration and generating commit had changed.

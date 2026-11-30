@@ -247,7 +247,7 @@ Status: not started (needs real escalated cases and raters).
 
 ## 16.6 Traceability: objective → experiment → code → status
 
-Current scorecard as of 2026-11-29. Earlier objective descriptions retain their historical status.
+Current scorecard as of 2026-11-30. Earlier objective descriptions retain their historical status.
 
 | Objective | Experiment and code | Status | Evidence or missing observation |
 | --- | --- | --- | --- |
@@ -255,7 +255,7 @@ Current scorecard as of 2026-11-29. Earlier objective descriptions retain their 
 | O2 | Calibration and gate, E1 and E3 | Not measured in full | [Calibration](../reports/calibration_report.json) and [routing](../reports/gate_report.json) measured. [Equal-count error capture](../reports/e3_error_capture.json) measured. Final E3 quality comparison pending. |
 | O3 | E2 and E3, src/eval/experiments.py | Not measured in full | [Real cost counters](../reports/run_stats_real200.json). Profile comparison pending. No currency price supplied. |
 | O4 | Retrieval, E4 and E6 | Not met | [Provisional held-out Recall@3](../reports/retrieval_eval.json) below target; human-reviewed accuracy [not measured](../reports/e6.json). |
-| O5 | E4 and src/tier2/validate.py | Not measured in full | [Real retry and fallback rates](../reports/tier2_reliability.json); mock fault tests and cache invalidation implemented. |
+| O5 | E4 and src/tier2/validate.py | Not measured in full | [Pilot retry, fallback and number-warning counts](../reports/tier2_reliability.json) and [first-response ID audit](../reports/e4_validator_pilot.json). No validated IDs emitted in the pilot. Full-sample reliability pending. |
 | O6 | E5 and src/gate/gate.py | Met | [E5 verdicts](../reports/e5.json). Of 47 held-out flows, 25 escalated and all 25 fell back to human review. |
 | O7 | Local execution and reproducibility | Not measured in full | [Real local run](../reports/run_stats_real200.json). Independent clean-clone reproduction pending. |
 | O8 | E7 and src/eval/rater_agreement.py | Not measured | Two completed independent rating sheets needed. |

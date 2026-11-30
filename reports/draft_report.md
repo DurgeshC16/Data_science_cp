@@ -1,8 +1,8 @@
 # Cascade-XID report draft
 
-**Draft status:** empirical claims are incomplete. The experiment matrix in
-`reports/results.md` has not been measured on real data. Unsupported claims are
-marked TODO rather than inferred from tests or synthetic fixtures.
+CICIDS2017 Tier-1, calibration, routing, retrieval and zero-day measurements are
+available alongside a 200-flow real-LLM pilot. The larger end-to-end comparison
+and independent human evaluations remain open. [Experiment results](results.md)
 
 ## Implementation
 
@@ -13,10 +13,10 @@ index, strict Tier-2 output validation, and batch/streaming cascade orchestratio
 See `src/data/`, `src/tier1/`, `src/gate/`, `src/explain/`, `src/rag/`,
 `src/tier2/`, and `src/pipeline/cascade.py`.
 
-The Tier-2 response keeps its categorical confidence separate; the final
-`OutputRecord` retains the calibrated Tier-1 numeric confidence. This policy is
-implemented in `src/pipeline/cascade.py`; TODO: decide whether this confidence
-semantics is appropriate for the final report.
+Each output retains the calibrated Tier-1 probability, including when Tier 2
+changes a classification or requests review. Tier 2 supplies a separate
+categorical confidence. Calibration of the final Tier-2 verdict is unmeasured.
+[Serving implementation](../src/pipeline/cascade.py)
 
 ## Experimental Setup
 
@@ -83,8 +83,6 @@ are needed to establish final classification quality and compute cost.
 - ATT&CK accuracy requires reviewed mappings and query labels. The KB contains one sourced CVE record. [Corpus metadata](../data/kb/attack_source.json)
 - Human-rated quality and monetary cost remain unmeasured.
 
-## References
+## Data sources
 
-No external literature references have been added to this draft. TODO: add only
-verified, cited sources when the project authors provide/approve the report
-bibliography.
+The retrieval corpus uses the Enterprise ATT&CK release identified by its SHA-256 digest in the corpus metadata. The curated CVE record includes its authoritative source URL. [ATT&CK provenance](../data/kb/attack_source.json) and [CVE source record](../data/kb/cve_curated.csv).

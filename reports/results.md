@@ -28,7 +28,7 @@ Fourteen of 200 stratified test flows escalated. All 40 returned responses
 parsed as JSON objects. Thirteen flows exhausted their retries and fell back
 to human review (92.9%, bootstrap 95% CI 78.6% to 100%). The final failed
 attempts had validation errors in both the explanation and technique fields.
-No technique ID was emitted, so the grounded-ID rate has no denominator.
+One escalation produced an accepted explanation, with zero numeric-value warnings. No technique ID was emitted, so the grounded-ID rate has no denominator.
 The run used 122,436 input and 4,419 output tokens and took 596.9 seconds.
 [Run statistics](run_stats_real200.json) and [reliability audit](tier2_reliability.json).
 

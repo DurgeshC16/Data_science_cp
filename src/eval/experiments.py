@@ -405,6 +405,24 @@ def evaluate(experiment: str, cfg: Config) -> None:
             evidence["per_1000_original_tokens"] = (
                 1000 * sum(evidence["original_tokens"].values()) / len(frame)
             )
+            if arm == "always_on_random_subsample":
+                # Resample flows so all retries for a single flow stay together.
+                rng_cost = np.random.default_rng(cfg.seed)
+                per_flow = np.array([
+                    [len(s["call_metrics"]),
+                     sum(m["prompt_tokens"] for m in s["call_metrics"]),
+                     sum(m["output_tokens"] for m in s["call_metrics"])]
+                    for s in calls
+                ])
+                draws = rng_cost.integers(len(calls), size=(cfg.eval.bootstrap_resamples, len(calls)))
+                estimates = per_flow[draws].mean(axis=1) * 1000
+                tail = (1 - cfg.eval.confidence_level) / 2
+                intervals = np.quantile(estimates, [tail, 1-tail], axis=0)
+                evidence["always_on_extrapolation_per_1000_flows"] = {
+                    key: {"estimate": float(per_flow[:, j].mean() * 1000), "ci": intervals[:, j].tolist()}
+                    for j, key in enumerate(("attempts", "prompt_tokens", "output_tokens"))
+                }
+                evidence["extrapolation_sample_flows"] = len(calls)
             if experiment == "e4":
                 raw_correct = []
                 raw_binary = pred_base.copy()

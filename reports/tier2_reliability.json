@@ -1,5 +1,5 @@
 {
-  "git_commit": "78e383711d16f0847a7159c269345f8e5a116921",
+  "git_commit": "0b2f3172147f623fdb58b0b1430dbc428dd1e4a2",
   "config": {
     "project_name": "cascade-xid",
     "seed": 42,
@@ -176,6 +176,7 @@
     },
     "eval": {
       "sample_cap": 2000,
+      "cost_matching_timeout_seconds": 60.0,
       "calibration_bins": 15,
       "bootstrap_resamples": 1000,
       "confidence_level": 0.95,
@@ -292,5 +293,28 @@
       "tier1_macro_f1": 1.0,
       "cascade_macro_f1": 0.9235383451569076
     }
+  },
+  "malformed_or_non_object_among_returned_outputs": {
+    "n": 40,
+    "count": 0,
+    "rate": 0.0,
+    "ci": [
+      0.0,
+      0.0
+    ]
+  },
+  "numeric_value_warning_among_accepted_explanations": {
+    "n": 1,
+    "count": 0,
+    "rate": 0.0,
+    "ci": [
+      0.0,
+      0.0
+    ]
+  },
+  "unsupported_among_emitted_technique_ids": {
+    "n": 0,
+    "rate": "not measured",
+    "ci": "not measured"
   }
 }
