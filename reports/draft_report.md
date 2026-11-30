@@ -24,6 +24,10 @@ CICIDS2017 yielded 69 features, 1,513,389 training rows, 252,231 validation
 rows, 252,232 calibration rows and 504,463 test rows. The separate zero-day
 holdout contains 47 flows. [Split summary](split_summary.json)
 
+During the resumed frozen-sample run, Ollama 0.31.1 served the 8B Q4_K_M
+model with a 4,096-token context on a 6 GiB RTX 3050 Laptop GPU. The snapshot
+includes the loaded weight digest and GPU allocation. [Runtime provenance](ollama_runtime.json).
+
 The local ATT&CK source metadata records ATT&CK v20.0 (`data/kb/attack_source.json`,
 `reports/retrieval_eval.json`). The retrieval evaluation currently uses an
 unreviewed candidate query set; see `reports/retrieval_eval.json`.

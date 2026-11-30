@@ -1388,3 +1388,16 @@ documentation for all objectives.
 - Fresh environment installation, raw-data retraining and independent replay of every generation remain unmeasured. The larger frozen run and full profile comparisons are pending.
 ### Verification
 - Fresh clone: git clone --branch master --single-branch the project repository, then python -m pytest, python -m ruff check src tests, python -m src.eval.benchmark_summary in the clone. Compare the result to the published JSON excluding config and git_commit. In the active checkout make tier2-reliability, make experiment-summary, make lint and make test passed (183 tests).
+
+## Phase E runtime provenance during the frozen evaluation (2026-11-30)
+
+### Done
+- Captured the loaded model digest, quantization, context, Ollama version and GPU type while the local test evaluation was generating responses.
+### Decisions
+- Report only model and hardware properties needed for reproduction. Do not attribute the current model digest retrospectively to earlier runs.
+### Metrics
+- Ollama 0.31.1, 8.0B Q4_K_M, 4,096-token context, 4,234,600,775 bytes of the loaded allocation on GPU. GPU has 6,144 MiB of memory. See reports/ollama_runtime.json.
+### Open issues
+- Larger-sample classification, generation reliability and cost comparisons await completed records.
+### Verification
+- make ollama-runtime with the configured model loaded, make lint, make test (183 passed). Snapshot read from the running backend and GPU driver.

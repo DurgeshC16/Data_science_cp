@@ -152,3 +152,7 @@ e4-validator-pilot:
 .PHONY: experiment-summary
 experiment-summary:
 	@$(VENV_PY) -m src.eval.report_results --config $(CONFIG)
+
+.PHONY: ollama-runtime
+ollama-runtime:
+	@$(VENV_PY) -m src.eval.runtime_provenance --config $(CONFIG)
