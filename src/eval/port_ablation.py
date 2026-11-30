@@ -27,9 +27,13 @@ def paired_f1_interval(
 ) -> list[float]:
     """Return a paired row-bootstrap interval for macro-F1(first) minus macro-F1(second)."""
     mapping = {label: i for i, label in enumerate(classes)}
-    n = len(classes)
+    if set(truth) - set(classes):
+        raise ValueError("scoring classes must cover all true labels")
+    abstention = len(classes)
+    outside = bool((set(first) | set(second)) - set(classes))
+    n = len(classes) + int(outside)
     codes = [
-        np.fromiter((mapping[v] for v in col), dtype=int)
+        np.fromiter((mapping.get(v, abstention) for v in col), dtype=int)
         for col in (truth, first, second)
     ]
     counts = np.bincount(np.ravel_multi_index(codes, (n, n, n)), minlength=n**3)
@@ -43,7 +47,7 @@ def paired_f1_interval(
         numer = 2 * confusion.diagonal(axis1=1, axis2=2)
         return np.divide(
             numer, denom, out=np.zeros_like(numer, dtype=float), where=denom > 0
-        ).mean(axis=1)
+        )[:, : len(classes)].mean(axis=1)
 
     tail = (1 - config.eval.confidence_level) / 2
     return np.quantile(

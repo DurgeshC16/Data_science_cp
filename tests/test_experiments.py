@@ -1,4 +1,5 @@
 """Regression coverage for the paired bootstrap and reported sampling intervals."""
+
 import numpy as np
 
 from src.config import load_config
@@ -17,3 +18,38 @@ def test_paired_f1_retains_pairing_and_sign() -> None:
 def test_no_eligible_observations_is_unmeasured() -> None:
     """An empty denominator cannot yield a measured rate."""
     assert _rate(np.array([]), load_config())["rate"] == "not measured"
+
+
+def test_paired_abstentions_count_as_missed_true_labels() -> None:
+    truth = np.asarray(["a", "b"] * 50)
+    reviewed = np.full(len(truth), "Needs Human Review")
+    assert paired_f1_interval(truth, reviewed, truth, ["a", "b"], load_config()) == [
+        -1,
+        -1,
+    ]
+
+
+def test_exact_cost_control_matches_input_output_and_count() -> None:
+    from src.eval.equal_cost import equal_token_control
+
+    truth = np.asarray(["Normal", "Attack"] * 4)
+    before = np.full(8, "Normal")
+    arms = {
+        "full": {
+            "indices": np.array([0, 1, 2]),
+            "first_binary": truth,
+            "tokens": np.array([[10, 2], [20, 4], [90, 9]]),
+        },
+        "random": {
+            "indices": np.array([3, 4, 5]),
+            "first_binary": truth,
+            "tokens": np.array([[11, 3], [19, 3], [200, 50]]),
+        },
+    }
+    result = equal_token_control(arms, truth, before, load_config())
+    for arm in result["arms"].values():
+        assert (arm["escalations"], arm["input_tokens"], arm["output_tokens"]) == (
+            2,
+            30,
+            6,
+        )

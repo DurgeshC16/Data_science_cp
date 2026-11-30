@@ -510,15 +510,18 @@ class Tier2Explainer:
             cache_key=cache_key,
             cache_hit=False,
         )
-        self._write_cache_entry(
-            cache_key,
-            {
-                "raw_outputs": run.raw_outputs,
-                "parsed_output": run.parsed_output,
-                "attempts": run.attempts,
-                "call_metrics": run.call_metrics,
-            },
-        )
+        try:
+            self._write_cache_entry(
+                cache_key,
+                {
+                    "raw_outputs": run.raw_outputs,
+                    "parsed_output": run.parsed_output,
+                    "attempts": run.attempts,
+                    "call_metrics": run.call_metrics,
+                },
+            )
+        except OSError as error:
+            logger.warning("Could not cache validated Tier-2 result: %s", error)
         return run
 
 
@@ -526,12 +529,14 @@ def save_tier2_sample(
     run: Tier2Run,
     sample_name: str,
     output_dir: Path | None = None,
+    *, evidence: dict[str, Any] | None = None,
 ) -> Path:
     """Save a run's raw model responses and parsed output for audit/review.
 
     Args:
         run: result returned by :meth:`Tier2Explainer.explain`.
         sample_name: readable sample identifier; path separators are removed.
+        evidence: optional prompt evidence retained locally for blinded human review.
         output_dir: optional output directory; defaults to
             ``reports/tier2_samples``.
 
@@ -545,7 +550,7 @@ def save_tier2_sample(
     directory.mkdir(parents=True, exist_ok=True)
     destination = directory / f"{safe_name}.json"
     destination.write_text(
-        json.dumps(run.to_dict(), ensure_ascii=False, indent=2) + "\n",
+        json.dumps({**run.to_dict(), "evidence": evidence}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     return destination

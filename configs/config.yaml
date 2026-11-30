@@ -194,6 +194,7 @@ pipeline:
 eval:
   sample_cap: 2000            # cap on flows scored during evaluation
   calibration_bins: 15        # ECE bins / reliability-diagram bins
+  cost_matching_timeout_seconds: 60
   bootstrap_resamples: 1000
   confidence_level: 0.95
   metrics:

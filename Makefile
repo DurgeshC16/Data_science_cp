@@ -140,3 +140,7 @@ tier2-reliability:
 .PHONY: e3-error-capture
 e3-error-capture:
 	@$(VENV_PY) -m src.eval.routing_control --config $(CONFIG)
+
+.PHONY: experiment-figures
+experiment-figures:
+	@$(VENV_PY) -m src.eval.experiment_figures --config $(CONFIG)

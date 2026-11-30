@@ -1332,3 +1332,17 @@ documentation for all objectives.
 - No mapping review, human ratings or monetary prices available. Full profile, ablation and end-to-end quality experiments continue.
 ### Verification
 - make tier2-reliability; make e5 uses the completed local CLI records when available. make lint passed, latest full suite 179 passed.
+
+## Mock throughput and real-sample restart (2026-11-30)
+
+### Done
+- Validated all 10,000 JSONL records from the mock throughput run. Corrected a cache write failure path and added a regression test. Preserved the original measured counters. The 2,000-flow real evaluation was interrupted after 27 escalated samples had been written. Restarted the local model server and resumed using the evidence-keyed cache; the previous partial JSONL remains local.
+- Added a label-blind exact-token matching sensitivity analysis for E3, a paired multiclass interval that counts abstentions, and an E7 export with separate private sheets.
+### Decisions
+- Report the normal random control and the token-matched subset separately. Matching actual input/output token totals and route count conditions on response length and does not establish equal elapsed GPU time.
+### Metrics
+- Mock: 10,000 flows in 110.79 seconds (90.26 flows/s), 1,019 escalations, 1 fallback. The log recorded 1,019 mock calls. The original aggregate recorded 1,018 because Windows denied the cache replace after one completed call. Real LLM throughput is reported separately. See reports/run_stats_mock10000.json.
+### Open issues
+- The real 2,000-flow sample, additional generated arms and human review remain outstanding.
+### Verification
+- Validated all 10,000 records with OutputRecord.model_validate_json. Previous full suite 182 passed; make lint passed. Reproduce with python -m src.cli run --processed --concurrency 1 --mock-throughput --sample-size 10000 --input data/processed/cicids2017_test.parquet --out reports/private_runs/mock10000.jsonl --stats reports/run_stats_mock10000.json.

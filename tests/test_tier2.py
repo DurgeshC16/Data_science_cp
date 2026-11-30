@@ -176,3 +176,16 @@ def test_prompt_uses_the_requested_components_and_version() -> None:
     assert '"destination_port": 443' in prompt
     assert "toward Attack" in prompt
     assert "T1498" in prompt
+
+
+def test_cache_write_failure_preserves_valid_response(tmp_path: Path, monkeypatch) -> None:
+    explainer, backend = _explainer([_valid_response()], tmp_path / "cache.json")
+
+    def fail_write(*args: object) -> None:
+        raise PermissionError("cache destination locked")
+
+    monkeypatch.setattr(explainer, "_write_cache_entry", fail_write)
+    run = explainer.explain(FLOW, SHAP, PASSAGES, TIER1, known_techniques=KNOWN)
+    assert run.parsed_output["classification"] == "Likely Malicious"
+    assert run.attempts == backend.calls == 1
+    assert not run.cache_hit

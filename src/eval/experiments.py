@@ -256,6 +256,7 @@ def evaluate(experiment: str, cfg: Config) -> None:
     original_shap, original_rag = pipeline.shap_explainer, pipeline.retriever
     all_predictions = {}
     first_call_predictions = {}
+    first_call_costs = {}
     for arm, selection in arms.items():
         pipeline.escalation_override = set(ids[selection])
         pipeline.shap_explainer = (
@@ -312,6 +313,9 @@ def evaluate(experiment: str, cfg: Config) -> None:
             output_dict=True,
             zero_division=0,
         )
+        evidence["multiclass_f1_difference_vs_tier1_ci"] = paired_f1_interval(
+            truth, final, initial, sorted(set(labels) | set(truth)), cfg
+        )
         if arm == "always_on_random_subsample":
             evidence["subsample_binary"] = compute_metrics(
                 binary_truth[selection], binary[selection], ["Normal", "Attack"]
@@ -345,6 +349,23 @@ def evaluate(experiment: str, cfg: Config) -> None:
                     )
                     one_call[j] = "Normal" if accepted_benign else "Attack"
                 first_call_predictions[arm] = one_call
+                first_call_costs[arm] = {
+                    "metered": all(
+                        not s["call_metrics"][0].get("error") for s in calls
+                    ),
+                    "indices": eligible,
+                    "first_binary": one_call,
+                    "tokens": np.asarray(
+                        [
+                            [
+                                s["call_metrics"][0][key]
+                                for key in ("prompt_tokens", "output_tokens")
+                            ]
+                            for s in calls
+                        ],
+                        dtype=int,
+                    ),
+                }
                 evidence["one_attempt_per_escalation"] = {
                     "backend_attempts": len(calls),
                     "binary": compute_metrics(
@@ -478,60 +499,17 @@ def evaluate(experiment: str, cfg: Config) -> None:
                     np.asarray(matches), cfg
                 )
         if experiment == "e7":
-            candidates = frame.loc[selection, ["flow_id", "multiclass_label"]].sample(
-                frac=1, random_state=cfg.seed
+            from src.eval.rating_export import export_cases
+
+            exported = export_cases(
+                frame,
+                records,
+                pipeline.flow_details,
+                pipeline.model.feature_columns,
+                private,
+                cfg,
             )
-            candidates["rank"] = candidates.groupby("multiclass_label").cumcount()
-            ids_for_review = candidates.sort_values("rank", kind="stable").head(50)[
-                "flow_id"
-            ]
-            by_id = {r.flow_id: r for r in records}
-            with (private / "blinded_rating_sheet.csv").open(
-                "w", newline="", encoding="utf8"
-            ) as f:
-                out = csv.writer(f)
-                out.writerow(
-                    [
-                        "case",
-                        "flow_features_scaled",
-                        "shap",
-                        "retrieved_text",
-                        "explanation",
-                        "action",
-                        "correctness",
-                        "clarity",
-                        "usefulness",
-                    ]
-                )
-                for i, key in enumerate(ids_for_review):
-                    d = pipeline.details_for_flow(key)
-                    values = (
-                        frame.loc[
-                            frame["flow_id"] == key, pipeline.model.feature_columns
-                        ]
-                        .iloc[0]
-                        .to_dict()
-                    )
-                    out.writerow(
-                        [
-                            i + 1,
-                            json.dumps(values),
-                            json.dumps(d["shap_features"]),
-                            json.dumps(d["passages"]),
-                            by_id[key].explanation,
-                            by_id[key].recommended_action,
-                            "",
-                            "",
-                            "",
-                        ]
-                    )
-            for rater in ("a", "b"):
-                sheet = private / f"rater_{rater}.csv"
-                if not sheet.exists():
-                    sheet.write_bytes(
-                        (private / "blinded_rating_sheet.csv").read_bytes()
-                    )
-            evidence.update(exported=len(ids_for_review), ratings="not measured")
+            evidence.update(exported=exported, ratings="not measured")
         result["arms"][arm] = evidence
         persist()
     if experiment == "e2":
@@ -564,6 +542,17 @@ def evaluate(experiment: str, cfg: Config) -> None:
         plt.close(fig)
     if experiment == "e3":
         if len(first_call_predictions) == 2:
+            from src.eval.equal_cost import equal_token_control
+
+            if all(arm["metered"] for arm in first_call_costs.values()):
+                result["equal_token_cost_sensitivity"] = equal_token_control(
+                    first_call_costs, binary_truth, pred_base, cfg
+                )
+            else:
+                result["equal_token_cost_sensitivity"] = {
+                    "status": "not measured",
+                    "reason": "missing observed first-call token counts",
+                }
             result["equal_attempts_gate_minus_random_binary_macro_f1_ci"] = (
                 paired_f1_interval(
                     binary_truth,

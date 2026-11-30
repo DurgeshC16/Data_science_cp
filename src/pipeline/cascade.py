@@ -539,7 +539,11 @@ class CascadePipeline:
                 if run is not None and self.sample_dir is not None:
                     from src.tier2.validate import save_tier2_sample
 
-                    save_tier2_sample(run, record.flow_id, self.sample_dir)
+                    save_tier2_sample(run, record.flow_id, self.sample_dir, evidence={
+                        "shap_features": details["shap_features"],
+                        "retrieval_query": details["retrieval_query"],
+                        "passages": details["passages"],
+                    })
                 if run is not None and not run.cache_hit:
                     self._stats["llm_calls"] += run.attempts
                     for metric in run.call_metrics:

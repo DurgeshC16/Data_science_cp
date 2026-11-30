@@ -340,6 +340,7 @@ class EvalConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     sample_cap: int = Field(default=2000, gt=0)
+    cost_matching_timeout_seconds: float = Field(default=60, gt=0)
     #: Bins used for the expected-calibration-error and reliability diagrams.
     calibration_bins: int = Field(default=15, ge=2)
     bootstrap_resamples: int = Field(default=1000, ge=0)
