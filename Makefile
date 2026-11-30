@@ -148,3 +148,7 @@ experiment-figures:
 .PHONY: e4-validator-pilot
 e4-validator-pilot:
 	@$(VENV_PY) -m src.eval.validator_pilot --config $(CONFIG)
+
+.PHONY: experiment-summary
+experiment-summary:
+	@$(VENV_PY) -m src.eval.report_results --config $(CONFIG)

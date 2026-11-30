@@ -31,6 +31,7 @@ def audit(
         raise ValueError("record counts differ from run telemetry")
     attempts, latencies, valid, retries, fallback, grounded = [], [], [], [], [], []
     numeric_warnings = []
+    tokens_by_flow = {}
     explanations = {}
     reasons = Counter()
     ids = {}
@@ -52,10 +53,12 @@ def audit(
             except ValueError:
                 valid.append(False)
         if not parsed["fallback_used"]:
-            numeric_warnings.append(any(
-                w.startswith("explanation_cites_feature_values_not_in_input:")
-                for w in parsed["warnings"]
-            ))
+            numeric_warnings.append(
+                any(
+                    w.startswith("explanation_cites_feature_values_not_in_input:")
+                    for w in parsed["warnings"]
+                )
+            )
         if parsed["fallback_used"]:
             text = "\n".join(parsed["warnings"])
             for field in (
@@ -72,6 +75,10 @@ def audit(
             grounded.append(
                 any(flow.attack_technique in ids[p] for p in flow.evidence_used)
             )
+        tokens_by_flow[flow.flow_id] = [
+            sum(m[key] for m in sample["call_metrics"])
+            for key in ("prompt_tokens", "output_tokens")
+        ]
         for m in sample["call_metrics"]:
             attempts.append(m)
             if m["latency_ms"] is not None:
@@ -156,9 +163,28 @@ def audit(
         binary_truth, after_binary, before_binary, ["Normal", "Attack"], cfg
     )
     result["pilot_detection"] = tasks
-    result["malformed_or_non_object_among_returned_outputs"] = rate([not v for v in valid])
+    result["malformed_or_non_object_among_returned_outputs"] = rate(
+        [not v for v in valid]
+    )
     result["numeric_value_warning_among_accepted_explanations"] = rate(numeric_warnings)
     result["unsupported_among_emitted_technique_ids"] = rate([not g for g in grounded])
+    # Include the zero-token Tier-1 flows and keep retries together in each draw.
+    per_flow = np.asarray([tokens_by_flow.get(r.flow_id, [0, 0]) for r in flows])
+    token_draws = rng.integers(
+        len(flows), size=(cfg.eval.bootstrap_resamples, len(flows))
+    )
+    intervals = np.quantile(
+        1000 * per_flow[token_draws].mean(axis=1),
+        [(1 - cfg.eval.confidence_level) / 2, (1 + cfg.eval.confidence_level) / 2],
+        axis=0,
+    )
+    result["original_generation_per_1000_flows"] = {
+        key: {
+            "estimate": float(1000 * per_flow[:, j].mean()),
+            "ci": intervals[:, j].tolist(),
+        }
+        for j, key in enumerate(("prompt_tokens", "output_tokens"))
+    }
     dest.write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
 
 

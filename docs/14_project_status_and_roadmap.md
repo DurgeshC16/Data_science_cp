@@ -1,5 +1,10 @@
 # 14. Project status and roadmap
 
+The tables below preserve the November 14 planning baseline. Subsequent work
+completed the benchmark, calibrated the gate and evaluated the real local LLM
+on a pilot and the zero-day split. Current measurements and outstanding criteria
+are in the [experiment results](../reports/results.md) and [objective scorecard](16_research_objectives.md#166-traceability-objective--experiment--code--status).
+
 Snapshot taken on **2026-11-14** by reading the code, `docs/PROGRESS.md`, the
 generated reports and the files on disk, and by running `make test`
 (169 passed) and `ruff` (all checks passed).

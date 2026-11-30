@@ -1373,3 +1373,18 @@ documentation for all objectives.
 - Clean-clone reproduction of full training and all LLM generations is not measured. The larger local evaluation is running. No monetary price is available.
 ### Verification
 - make tier2-reliability, make lint and make test (182 passed). Before adding the directory placeholder, the fresh clone passed 181 tests and failed the notebooks directory assertion. A clean replay of the published benchmark summary matched all metric fields; the active gate configuration and generating commit had changed.
+
+## O7 clean checkout and pilot resource intervals (2026-11-30)
+
+### Done
+- Verified a second fresh GitHub checkout after the missing directory fix. Recomputed the Tier-1 class summary from its published confusion counts. Added per-class recall to the results and corrected the dedicated E5 interval citation.
+- Added make experiment-summary to render completed frozen-sample arms into the research reports while preserving authored text. Updated the historical roadmap and expectations audit.
+### Decisions
+- Reused installed Python dependencies for the clean-checkout check. Compared numeric fields and recorded configuration and commit differences separately. For pilot resource intervals, bootstrap complete flows, including their retries and zero-cost Tier-1 rows.
+### Metrics
+- At commit 654bc68, clean checkout lint passed, 182 tests passed, and all published class summary metrics matched. See reports/clean_checkout.json.
+- Real 200-flow pilot normalized to 1,000 flows: 612,180 input tokens (95% CI 336,035 to 941,122) and 22,095 output tokens (12,181 to 33,684). See reports/tier2_reliability.json.
+### Open issues
+- Fresh environment installation, raw-data retraining and independent replay of every generation remain unmeasured. The larger frozen run and full profile comparisons are pending.
+### Verification
+- Fresh clone: git clone --branch master --single-branch the project repository, then python -m pytest, python -m ruff check src tests, python -m src.eval.benchmark_summary in the clone. Compare the result to the published JSON excluding config and git_commit. In the active checkout make tier2-reliability, make experiment-summary, make lint and make test passed (183 tests).

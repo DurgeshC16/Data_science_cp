@@ -1,5 +1,5 @@
 {
-  "git_commit": "0b2f3172147f623fdb58b0b1430dbc428dd1e4a2",
+  "git_commit": "654bc68340c3bbf5cd2ecac6cf6ab3f5c121d59b",
   "config": {
     "project_name": "cascade-xid",
     "seed": 42,
@@ -316,5 +316,21 @@
     "n": 0,
     "rate": "not measured",
     "ci": "not measured"
+  },
+  "original_generation_per_1000_flows": {
+    "prompt_tokens": {
+      "estimate": 612180.0,
+      "ci": [
+        336034.875,
+        941121.75
+      ]
+    },
+    "output_tokens": {
+      "estimate": 22095.0,
+      "ci": [
+        12181.375000000004,
+        33684.12499999999
+      ]
+    }
   }
 }

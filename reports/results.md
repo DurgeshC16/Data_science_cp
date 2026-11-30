@@ -9,6 +9,18 @@ to 0.96682. The paired improvement with port was 0.00250 (95% CI 0.00060 to
 0.00443). This result measures dependence on port in these captures.
 [Class results](tier1_class_results.json) and [port ablation](port_ablation.json).
 
+Class recall for the served XGBoost fit, ordered by test support. [Class results](tier1_class_results.json).
+
+| Test class | Support | Recall | Bootstrap 95% CI |
+| --- | ---: | ---: | ---: |
+| Botnet/Mirai | 390 | 0.9769 | 0.9615 to 0.9897 |
+| WebAttack | 429 | 0.9837 | 0.9697 to 0.9953 |
+| BruteForce | 1,831 | 0.9989 | 0.9973 to 1.0000 |
+| PortScan/Recon | 18,164 | 0.9997 | 0.9994 to 0.9999 |
+| DDoS | 25,603 | 0.9998 | 0.9996 to 1.0000 |
+| DoS | 38,749 | 0.9997 | 0.9995 to 0.9998 |
+| Normal | 419,297 | 0.9990 | 0.9989 to 0.9991 |
+
 Isotonic calibration reduced test ECE from 0.0007245 to 0.0001699, Brier score
 from 0.0017164 to 0.0014705, and log loss from 0.0049009 to 0.0037941.
 [Calibration report](calibration_report.json).
@@ -50,6 +62,12 @@ Tier-1 errors for Tier 2 to correct. The larger evaluation remains pending.
 | p10 | not measured | not measured | not measured | not measured |
 | p15 | not measured | not measured | not measured | not measured |
 
+In the separate 200-flow p10 pilot, mean token use scaled to 1,000 flows was
+612,180 input tokens (95% bootstrap CI 336,035 to 941,122) and 22,095 output
+tokens (12,181 to 33,684). The denominator includes the 186 flows that stayed
+at Tier 1. All attempts for a flow were resampled together. The profile table
+above refers to the larger, common evaluation sample. [Pilot audit](tier2_reliability.json).
+
 GPU-hour price and per-token prices are not configured, so no cost assumption
 can be stated. The cost-vs-F1 Pareto figure was **not generated**.
 
@@ -80,7 +98,7 @@ pending. [Pilot validator replay](e4_validator_pilot.json).
 
 | Measure | Result |
 | --- | --- |
-| Unseen-class escalation rate | 25/47 (53.2%, bootstrap 95% CI 40.4% to 68.1%) |
+| Unseen-class escalation rate | 25/47 (53.2%, E5 bootstrap 95% CI 38.3% to 68.1%). [E5 results](e5.json) |
 | Tier-2 verdicts on unseen classes | All 25 escalated flows from the 47-flow holdout fell back to Needs Human Review; zero emitted Likely Malicious. [E5 results](e5.json) |
 
 The 47-flow holdout contained 36 Infiltration flows (14 escalated) and 11 Other flows (all escalated). [Gate report](gate_report.json).

@@ -1,22 +1,16 @@
 # Expectations versus available evidence
 
-The original project report was not found in the repository. This audit covers
-expectations stated in `AGENTS.md`, `configs/config.yaml`, and
-`reports/results.md`; it cannot claim to enumerate expectations from a missing
-report.
+This audit covers the research claims in the repository. A human-review fallback counts as an alert for binary triage and as an abstention for exact multiclass scoring.
 
-| Documented expectation or claim | Available measurement | Replacement wording until measured |
+| Research claim | Current evidence | Remaining uncertainty |
 | --- | --- | --- |
-| Gate escalation should be roughly in the configured 5–15% band (`AGENTS.md`, `configs/config.yaml`) | Real-data escalation rate is not measured (`reports/results.md`) | “The gate is configured for a target band; achieved real-data escalation is not measured.” |
-| Full cascade improves on Tier-1 alone (E1) | Tier-1 and cascade metrics not measured (`reports/results.md`) | “Relative detection quality is not measured.” |
-| Confidence gate beats random escalation at equal cost (E3) | Random control and equal-cost comparison not measured (`reports/results.md`) | “The central gating claim is not established.” |
-| RAG and SHAP improve Tier-2 quality (E4) | Ablations not measured (`reports/results.md`) | “The contribution of RAG and SHAP is not measured.” |
-| Gate identifies unseen attacks and Tier 2 handles them (E5) | Zero-day holdout and verdict quality not measured (`reports/results.md`) | “Zero-day behavior is not measured.” |
-| Static ATT&CK lookup is accurate ground truth (E6) | Accuracy not measured; mappings need human verification (`configs/attack_lookup.yaml`, `reports/results.md`) | “The lookup is a draft candidate table, not validated ground truth.” |
-| Cascade reduces cost versus LLM on every flow (E2/E3) | Costs, token counts, and latencies not measured; prices are not configured (`reports/results.md`) | “Cost savings are not measured; any later estimate must state its price and token assumptions.” |
-| Human analysts find outputs correct, clear and useful (E7) | No rater cases or ratings (`reports/results.md`) | “Human evaluation is not measured.” |
-| Dense or hybrid retrieval is ready for operational claims | Current provisional scores: dense Recall@3 0.1500, hybrid 0.1000; all queries require review (`reports/retrieval_eval.json`) | “Retrieval performance is provisional and below the target; review queries/mappings and rerun.” |
+| The p10 gate escalates 5% to 15% of flows | It escalated 50,318 of 504,463 test flows (9.97%, bootstrap 95% CI 9.89% to 10.05%). [Gate report](gate_report.json) | Generalization beyond this capture is unmeasured. |
+| Escalation improves final detection | The cascade reduced pilot binary macro-F1 from 1.0000 to 0.9350 (paired change 95% CI -0.1137 to -0.0269). [Pilot audit](tier2_reliability.json) | Tier 1 made zero errors in the 200-flow pilot. |
+| The gate outperforms random escalation at equal cost | At the same escalation count it captured 433 of 436 errors, versus 46 for random routing. [Routing control](e3_error_capture.json) | Equal-token final quality remains unmeasured. |
+| SHAP and retrieval improve Tier 2 | Replaying the pilot without validation gave binary macro-F1 0.9581. [Validator replay](e4_validator_pilot.json) | This pilot isolates validation. Attribution of quality changes to SHAP and retrieval requires their own ablations. |
+| The cascade identifies unfamiliar attacks | On the 47-flow zero-day split, 25 escalated and all 25 fell back to human review. [Zero-day results](e5.json) | Neither class received a validated malicious verdict from Tier 2. |
+| The system produces correct ATT&CK mappings | Held-out retrieval Recall@3 was 4/30, bootstrap 95% CI 3.3% to 26.7%, on provisional query labels. [Retrieval](retrieval_eval.json) | Mapping accuracy requires independent review. [E6](e6.json) |
+| Gating reduces inference cost | The 200-flow pilot used 122,436 input tokens and 4,419 output tokens across 40 real calls. [Pilot counters](run_stats_real200.json) | Savings against the always-on arm require its measured token counts. The owner has no applicable monetary price. |
+| Analysts find the explanations useful | Rater scores are not measured. [Experiment protocol](../docs/13_experiments_and_evaluation.md) | Two independent rating sheets are required. |
 
-The retrieval figures above are the only measured experiment values available
-in reports, and they are explicitly provisional. They do not validate detection,
-cost, zero-day, ATT&CK accuracy, ablation, or human-evaluation claims.
+The objective scorecard tracks each claim against its full success criteria. [Scorecard](../docs/16_research_objectives.md)
