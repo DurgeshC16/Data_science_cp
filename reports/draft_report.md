@@ -42,6 +42,12 @@ The real-generation run on 200 flows produced 13 human-review fallbacks among 14
 escalated cases. Binary macro-F1 fell from 1.0000 to 0.9350 on this sample when review counted as flagged. Equal escalation count alone cannot establish equal token
 cost or improved final classification. [Tier-2 audit](tier2_reliability.json).
 
+Replaying first responses without the validator on those 200 flows gave binary
+macro-F1 0.9581. The validated policy scored 0.9350, a paired change of
+-0.0231 (95% bootstrap CI -0.0527 to 0.0000). Ten of the fourteen escalations
+initially proposed an ID present in the retrieved evidence. Correctness of
+those mappings requires human review. [Validator replay](e4_validator_pilot.json).
+
 ### Retrieval
 
 Four retrieval variants were compared on 30 development queries. Ranking the

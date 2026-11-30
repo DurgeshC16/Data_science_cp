@@ -65,12 +65,16 @@ policies. [E3 error-capture report](e3_error_capture.json).
 
 ## E4 — Tier-2 ablations
 
-| Variant | Classification correctness | ATT&CK accuracy | Hallucinated-technique rate | Status |
-| --- | --- | --- | --- | --- |
-| Full RAG + SHAP | not measured | not measured | not measured | No real evaluated flows/model |
-| No RAG | not measured | not measured | not measured | No real evaluated flows/model |
-| No SHAP | not measured | not measured | not measured | No real evaluated flows/model |
-| Neither | not measured | not measured | not measured | No real evaluated flows/model |
+On the 200-flow pilot, all 14 escalated flows had a recognizable first
+classification. Ten first responses proposed a technique, and all ten contained
+IDs found in the retrieved evidence. This checks textual grounding only. Human
+mapping accuracy remains unmeasured. The validated cascade emitted zero IDs.
+
+Counting review as an alert, first-response binary macro-F1 was 0.9581 and
+served macro-F1 was 0.9350 (paired difference -0.0231, 95% bootstrap CI
+-0.0527 to 0.0000). Both flagged all 34 attacks. Validation increased benign
+alerts from five to eight. Full-sample SHAP and retrieval ablations remain
+pending. [Pilot validator replay](e4_validator_pilot.json).
 
 ## E5 — Zero-day holdout
 
@@ -95,7 +99,7 @@ The 47-flow holdout contained 36 Infiltration flows (14 escalated) and 11 Other 
 
 | Item | Status |
 | --- | --- |
-| 50 balanced escalated cases exported | not generated; no real escalated cases |
+| 50 balanced escalated cases exported | pending completion of the frozen evaluation sample |
 | Correctness / clarity / usefulness ratings | not measured |
 | Inter-rater agreement | not measured |
 

@@ -144,3 +144,7 @@ e3-error-capture:
 .PHONY: experiment-figures
 experiment-figures:
 	@$(VENV_PY) -m src.eval.experiment_figures --config $(CONFIG)
+
+.PHONY: e4-validator-pilot
+e4-validator-pilot:
+	@$(VENV_PY) -m src.eval.validator_pilot --config $(CONFIG)

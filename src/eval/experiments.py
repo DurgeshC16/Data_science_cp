@@ -24,6 +24,7 @@ from src.gate.gate import (
 from src.pipeline.cascade import load_cascade_from_artifacts, select_gate_thresholds
 from src.tier1.calibrate import fit_calibrator
 from src.tier1.train import _git_commit, compute_metrics
+from src.tier2.validate import _ATTACK_IN_TEXT_RE, _cited_attack_ids
 
 
 def _sample(config: Config, split: str) -> pd.DataFrame:
@@ -327,13 +328,14 @@ def evaluate(experiment: str, cfg: Config) -> None:
             if record.tier_reached != 2:
                 continue
             sample_path = pipeline.sample_dir / f"{record.flow_id}.json"
-            if sample_path.is_file():
-                sample = json.loads(sample_path.read_text(encoding="utf8"))
-                calls.append(sample)
-                try:
-                    first_answers.append(json.loads(sample["raw_outputs"][0]))
-                except (ValueError, IndexError):
-                    first_answers.append(None)
+            if not sample_path.is_file():
+                raise ValueError("Missing escalated-flow telemetry for " + record.flow_id)
+            sample = json.loads(sample_path.read_text(encoding="utf8"))
+            calls.append(sample)
+            try:
+                first_answers.append(json.loads(sample["raw_outputs"][0]))
+            except (ValueError, IndexError):
+                first_answers.append(None)
         if experiment == "e3" and arm in {"full", "random"}:
             # Counterfactual: stop after exactly one backend attempt per escalation.
             # A rejected first response follows the same human-review fallback policy.
@@ -411,7 +413,7 @@ def evaluate(experiment: str, cfg: Config) -> None:
                 rows_escalated = [r for r in records if r.tier_reached == 2]
                 for record in rows_escalated:
                     d = pipeline.details_for_flow(record.flow_id)
-                    cited = {p.get("technique_id") for p in d["passages"]}
+                    cited = _cited_attack_ids(d["passages"])
                     flags.append(
                         record.attack_technique in cited
                         if record.attack_technique
@@ -423,13 +425,11 @@ def evaluate(experiment: str, cfg: Config) -> None:
                         if isinstance(answer, dict)
                         else None
                     )
-                    identifier = (
-                        proposed.get("id") if isinstance(proposed, dict) else proposed
-                    )
-                    if identifier:
+                    if proposed is not None:
                         passages = pipeline.details_for_flow(record.flow_id)["passages"]
+                        identifiers = set(_ATTACK_IN_TEXT_RE.findall(json.dumps(proposed)))
                         ungrounded.append(
-                            identifier not in [p.get("technique_id") for p in passages]
+                            not identifiers or not identifiers.issubset(_cited_attack_ids(passages))
                         )
                 evidence["no_validator_ungrounded_among_non_null_first_ids"] = _rate(
                     np.asarray(ungrounded), cfg

@@ -302,14 +302,9 @@ Reports: [`reports/results.md`](reports/results.md) (experiment status),
 
 ## Roadmap
 
-1. Fix known issues (duplicate feature column, grounding enforcement, Tier-2
-   cache key) and make the cascade task (binary vs multiclass) explicit.
-2. Add checkpoint/resume to the Tier-1 benchmark and complete it on CICIDS2017.
-3. Run calibration and gate fitting; replace placeholders with fitted values.
-4. Set up Ollama, fill the feature dictionary, review the ATT&CK lookup and
-   retrieval set, export raw test flows, and do the first real cascade run.
-5. Implement E1–E7 in `src/eval/` (E1 + E3 first) with bootstrap CIs.
-6. Ablate `destination_port`; optionally add CICIoT2023.
+1. Complete the frozen 2,000-flow evaluation and the equal-cost, gate-profile and Tier-2 ablations. The Tier-1 benchmark, port ablation, calibration, real 200-flow pilot and 47-flow zero-day evaluation have published results.
+2. Collect independent reviews of the retrieval queries and proposed ATT&CK mappings, then obtain blinded explanation ratings.
+3. Report remaining objectives against their success criteria. Cross-dataset evaluation requires a separate CICIoT2023 download.
 
 Full plan: [docs/14_project_status_and_roadmap.md](docs/14_project_status_and_roadmap.md).
 

@@ -1346,3 +1346,16 @@ documentation for all objectives.
 - The real 2,000-flow sample, additional generated arms and human review remain outstanding.
 ### Verification
 - Validated all 10,000 records with OutputRecord.model_validate_json. Previous full suite 182 passed; make lint passed. Reproduce with python -m src.cli run --processed --concurrency 1 --mock-throughput --sample-size 10000 --input data/processed/cicids2017_test.parquet --out reports/private_runs/mock10000.jsonl --stats reports/run_stats_mock10000.json.
+
+## E4 validator replay on the real pilot (2026-11-30)
+
+### Done
+- Replayed first responses on the 200 previously evaluated flows and compared paired decisions with the served outputs. Updated the experiment report, draft and README. E4 now rejects missing per-flow telemetry before pairing evidence and uses retrieved passage text and metadata to check ID support.
+### Decisions
+- Count human review as a binary alert under the same pilot scoring rule. Inspect IDs in raw fields even when the generated field has the wrong JSON type. Textual grounding cannot establish mapping correctness.
+### Metrics
+- First-response binary macro-F1 0.9581, served 0.9350. Paired served-minus-first difference -0.0231 (95% bootstrap CI -0.0527 to 0.0000). Both flagged all 34 attacks. Benign alerts increased from five to eight. All ten non-null first-response technique fields contained IDs in retrieved evidence. See reports/e4_validator_pilot.json.
+### Open issues
+- The 2,000-flow frozen run and full ablations are in progress. Human rating, mapping review and monetary pricing remain outstanding or unavailable.
+### Verification
+- Reproduce with make e4-validator-pilot using the preserved private 200-flow records and original Tier-2 samples. Full suite 182 passed and make lint passed.
