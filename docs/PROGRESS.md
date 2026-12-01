@@ -1473,3 +1473,16 @@ documentation for all objectives.
 - The full frozen test and subsequent generated experiments require local inference to finish.
 ### Verification
 - make tier2-reliability, make review-report, make lint and make test (191 passed). Windows browser and isolated offline backend checks passed.
+
+## Review reproducibility from GitHub (2026-12-01)
+
+### Done
+- Cloned the pushed master branch into a fresh directory. Verified that processed test data were absent and rebuilt the presentation handout from aggregate JSON.
+### Decisions
+- Used the existing Python 3.11 virtual environment so the check tests the source and reports independently of the trained local artifacts.
+### Metrics
+- All 191 tests and lint passed on commit 0f74312. The regenerated review handout matched byte-for-byte. See reports/review_clean_checkout.json.
+### Open issues
+- Fresh dependency installation, refitting from raw data and reproducing all LLM generations independently were not measured.
+### Verification
+- From a clean checkout run python -m pytest, python -m ruff check src tests app, python -m src.eval.review_report, and git diff --exit-code -- reports/review_report.md.
