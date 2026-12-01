@@ -37,8 +37,7 @@ top-5 retrieved passages ──────────────┘          
 
 Every call records prompt tokens, output tokens (Ollama's counts, or a
 whitespace estimate if missing) and latency. Failures raise `BackendCallError`
-carrying the same telemetry. `llm.backend: llamacpp` is accepted by the config
-but **not implemented**.
+carrying the telemetry available at failure time. The live backend is Ollama.
 
 ## 9.3 The prompt (`prompt.py`, version `prompt_v1`)
 
@@ -72,7 +71,7 @@ The LLM's output is treated as untrusted. `validate_answer` checks:
 | `attack_technique.id` has the shape `T####` / `T####.###` | retry |
 | The ID exists in the local ATT&CK KB | retry |
 | The name matches the KB's canonical name for that ID | retry |
-| The ID appears in the retrieved passages | **warning only** (`attack_technique_not_in_retrieved_passages`) |
+| The ID appears in the retrieved passages | retry with `llm.require_grounded_ids: true` |
 | Numbers in the explanation that are not in the flow / SHAP input | **warning only** (`explanation_cites_feature_values_not_in_input:…`) |
 
 After the last failed attempt, a safe fallback is returned:
@@ -81,7 +80,8 @@ the original Tier-1 verdict preserved, `fallback_used = true`.
 
 ## 9.5 Caching
 
-- Key = SHA-256 of `{flow, prompt_version, model}`.
+- The SHA-256 key incorporates the flow, SHAP values, retrieved passages,
+  index hash, prompt version, model, generation settings and validation options.
 - Stored in `llm.cache_path` (`models/tier2_cache.json`) with raw outputs,
   parsed output, attempts and call metrics.
 - Writes are merged under a lock and replaced atomically, so concurrent
@@ -89,30 +89,20 @@ the original Tier-1 verdict preserved, `fallback_used = true`.
 - A cache hit sets `llm_invoked = false` in the final record (the LLM was not
   actually called this time).
 
-## 9.6 Known gaps (verified by reading the code)
+## 9.6 Decision policy and scoring
 
-1. **Grounding is softer than the contract.** `AGENTS.md` says Tier-2 IDs
-   "must appear in the retrieved text", and `configs/config.yaml` has
-   `llm.require_grounded_ids: true` — but no code reads that setting. An ID
-   that exists in ATT&CK but was not retrieved only adds a warning.
-2. **The cache key ignores SHAP features and passages.** Changing retrieval,
-   the KB or the SHAP explainer — or running the E4 "no RAG" / "no SHAP"
-   ablations — would return stale cached answers for the same flow. The key
-   should include the full prompt (or a hash of it).
-3. **Two vocabularies.** Tier 2 classifies as `Likely Benign / Likely
-   Malicious / Needs Human Review`, while Tier 1 uses class names (`Normal`,
-   `DoS`, …). Evaluation needs an explicit mapping (e.g. "Needs Human Review"
-   counted as flagged, as `reports/results.md` proposes).
-4. **Categorical confidence is not converted.** The final `OutputRecord`
-   keeps the calibrated Tier-1 numeric confidence; the LLM's Low/Medium/High is
-   kept only in the detailed Tier-2 output. This is a deliberate decision
-   (no invented mapping) but should be documented in any report.
+The frozen experiment evaluated overwrites with `Likely Benign`, `Likely
+Malicious` and `Needs Human Review`. Binary scoring counts human review as an
+alert. The live dashboard defaults to explanation-first and preserves the
+Tier-1 class while showing the suggestion and review status separately. The
+final numeric confidence is Tier 1's calibrated confidence. Tier-2 confidence
+appears separately as a categorical judgment.
 
 ## 9.7 Status
 
 | Item | Status |
 | --- | --- |
-| Backend, prompt, validator, retries, cache, fallback | implemented and unit-tested with `MockBackend` |
-| Ollama installed / model pulled | **no** — `localhost:11434` not reachable |
-| Real-model latency, token counts, answer quality | **not measured** |
-| Sample outputs in `reports/tier2_samples/` | none yet |
+| Local model | `llama3.1:8b` verified live and used in real end-to-end runs |
+| Reliability and resource telemetry | [Frozen audit](../reports/tier2_reliability_full.json) and [compact-prompt validation trial](../reports/prompt_comparison.json) |
+| Original override quality | Binary macro-F1 declined on the 2,000-flow sample. [E1](../reports/e1.json). |
+| Raw and parsed responses | Local evaluation files in the ignored `reports/tier2_samples/` and `reports/private_runs/` folders |

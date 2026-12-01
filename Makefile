@@ -179,3 +179,7 @@ e7-review-export:
 .PHONY: e7-review-ratings
 e7-review-ratings:
 	@$(VENV_PY) -m src.eval.rater_agreement --config $(CONFIG) --review-prefix
+
+.PHONY: submission-report
+submission-report:
+	@$(VENV_PY) -m src.eval.submission --config $(CONFIG)

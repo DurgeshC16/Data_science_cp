@@ -83,7 +83,9 @@ On the **validation** split (`gate.threshold_fit_split: val`):
    - compute the escalation rate of their OR.
 2. Keep candidates whose rate is inside
    `[target_escalation_rate_min, target_escalation_rate_max]` = **[0.05, 0.15]**.
-3. Choose the one closest to the band midpoint (0.10); ties → lower rate.
+3. Use the seeded hash of each flow ID to break ties at a threshold boundary.
+   Choose the achievable rate closest to the band midpoint (0.10). If two rates
+   are equally close, choose the lower rate.
 4. If **no** candidate lands in the band, the run fails with the closest
    achievable rate. A threshold that misses its target is never reported as
    if it succeeded.
@@ -106,7 +108,6 @@ the zero-day holdout:
 | `accuracy_escalated` | accuracy on escalated flows (should be low — those are the hard ones) |
 | `error_capture_rate` | share of Tier-1 mistakes that were escalated — the key "is the gate useful?" number |
 | `per_class` | escalation rate per true class |
-| `placeholder_thresholds` | the config's placeholder values, clearly labelled as **not fitted** |
 
 The zero-day measurement is only meaningful for the **multiclass** task: in
 the binary task, held-out classes are just ordinary "Attack" rows.
@@ -119,8 +120,8 @@ Artifacts: `reports/gate_report.{json,md}`,
 
 | Key | Current value | Status |
 | --- | --- | --- |
-| `gate.max_prob_threshold` | 0.75 | **PLACEHOLDER** — replace with the fitted value from `gate_report.json` |
-| `gate.entropy_threshold` | 1.0 | **PLACEHOLDER** |
+| `gate.max_prob_threshold` | fitted | promoted by `make select-gate` |
+| `gate.entropy_threshold` | fitted | promoted by `make select-gate` |
 | `gate.target_escalation_rate_min / max` | 0.05 / 0.15 | target band |
 | `gate.use_calibrated_probabilities` | true | gate scores calibrated probabilities |
 | `gate.calibrator_fit_split` | calibration | |
@@ -128,14 +129,7 @@ Artifacts: `reports/gate_report.{json,md}`,
 
 ## 6.4 Status and a risk to watch
 
-- Calibration and gate have **not run** on CICIDS2017 because the Tier-1
-  benchmark report does not exist. ECE, thresholds, escalation and
-  error-capture rates are **not measured**.
-- **Risk (not yet observed, worth checking on the first real run):** tree
-  models on CICIDS2017 are often extremely confident, and isotonic calibration
-  outputs a small number of distinct probability values. Many tied scores make
-  the escalation rate jump in large steps between quantile levels, so the
-  5–15 % band could be unreachable and the gate step would stop with an error.
-  If that happens, the options are: sigmoid calibration, a finer tie-breaking
-  score, or widening the band — each must be recorded as a decision in
-  `docs/PROGRESS.md`.
+The fitted p10 gate routed 9.97% of the test split and caught 433 of 436
+Tier-1 errors. Equal-count random routing caught 46. The original generated
+override on the frozen 2,000-flow sample reduced binary macro-F1. These
+measurements assess different decisions. [Submission results](../reports/submission.md).

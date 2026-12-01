@@ -1,7 +1,7 @@
 # Cascade-XID report draft
 
 CICIDS2017 Tier-1, calibration, routing, retrieval and zero-day measurements are
-available alongside a 200-flow real-LLM pilot. The frozen-sample comparison and independent human evaluations have separate evidence requirements. [Experiment results](results.md)
+available alongside the 200-flow pilot and the completed frozen 2,000-flow real-generation evaluation. Independent human evaluations remain outstanding. [Experiment results](results.md)
 
 ## Implementation
 
@@ -75,9 +75,7 @@ it does not establish which retrieval method is generally superior.
 
 At equal escalation count the gate captured 433 of the 436 test errors,
 compared with 46 for random routing. The paired gain in error capture was
-88.76 percentage points (95% CI 85.77 to 91.51). Real-generation comparisons
-are needed to establish final classification quality and compute cost.
-[E3 routing control](e3_error_capture.json).
+88.76 percentage points (95% CI 85.77 to 91.51). On the frozen sample, equal-attempt final-quality comparison was inconclusive. Exact token matching is unmeasured because a first-call request failure lacked observed token counts. [E3 routing control](e3_error_capture.json) and [E3 quality](e3.json).
 
 ## Threats to Validity and Limitations
 

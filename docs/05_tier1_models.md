@@ -86,18 +86,12 @@ Rule (`tier1.selection`):
 > meets the latency budget, the lowest-latency model is chosen and
 > `fallback_used: true` is recorded.
 
-The winner is written to `reports/tier1_benchmark.json` under
-`selection.chosen` and `chosen_default`. `configs/config.yaml` →
-`tier1.model` is still the Phase-0 placeholder (`random_forest`) and should be
-updated to match once a real benchmark exists. The cascade itself reads the
-choice from the benchmark report, not from `tier1.model`.
-
-> **Design caveat.** The rule compares binary and multiclass candidates in one
-> pool. Binary macro-F1 is usually easier to achieve than 7-class macro-F1, so a
-> binary model is likely to win. That has knock-on effects: a binary Tier 1 only
-> says "Attack", so Tier-1-only records get no static ATT&CK tag; on the other
-> hand, SHAP currently supports **only** binary tree models. This trade-off
-> needs an explicit decision (see the roadmap).
+The serving selection applies the rule to the multiclass Random Forest and
+XGBoost candidates. The benchmark retains all six task/family comparisons.
+The winner appears under `selection.chosen` and `chosen_default` in
+`reports/tier1_benchmark.json`. Run `make select-model` to promote the winner
+to `tier1.model` with provenance. Serving multiclass supports predicted-class
+Tree SHAP and class-specific ATT&CK candidates.
 
 ## 5.5 Artifacts
 
@@ -114,17 +108,11 @@ Reload a model with `src.tier1.train.load_tier1_model(path)` or
 
 ## 5.6 Current status on CICIDS2017
 
-- **No completed benchmark.** `reports/tier1_benchmark.json` does not exist.
-- A run was started on 2026-10-20. It finished tuning and saved one final
-  model, `models/tier1/cicids2017_binary_random_forest_seed42.joblib` (~31 MB),
-  plus `reports/figures/tier1_confusion_binary_random_forest.png`, and then
-  stopped (the log notes an environment restart). File timestamps show about
-  two hours between the processed splits being written (18:52) and that first
-  model (20:49).
-- The benchmark keeps all results in memory and only writes the JSON at the
-  very end, so an interrupted run loses everything except saved model files.
-  There is no resume option yet.
-- All Tier-1 metrics on CICIDS2017 are therefore **not measured**.
+The completed benchmark includes 18 fits. The served seed-42 multiclass
+XGBoost achieved 99.91% accuracy and 0.9693 macro-F1 on 504,463 test rows.
+The Make target resumes compatible tuning and fit checkpoints. Optuna uses
+a seeded stratified training sample capped at 50,000 rows and finalists fit
+on the full training split. [Submission results](../reports/submission.md).
 
 ## 5.7 Useful options
 

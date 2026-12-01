@@ -135,7 +135,7 @@ tier1:
 # The calibrator is fitted on `calibrator_fit_split`; the gate thresholds are
 # fitted on `threshold_fit_split`. Both are disjoint from train and test, and the
 # fitted values are written to reports/calibration_report.json and
-# reports/gate_report.json. The thresholds below stay PLACEHOLDERS until then.
+# reports/gate_report.json. The thresholds below are the promoted p10 fit.
 gate:
   max_prob_threshold: 0.9999523936038685
   entropy_threshold: 0.00052140998812787

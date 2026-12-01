@@ -8,7 +8,7 @@
 | GNU Make | Any recent version. On Windows this project uses MinGW's `make` (GNU Make 3.82.90 at `C:\MinGW\bin`) together with Git Bash |
 | Git | For cloning and for the commit hash recorded in reports |
 | Disk | CICIDS2017 raw CSVs + interim + processed parquet take roughly 2.7 GB on this machine (`data/raw` ≈ 2.0 GB including both CSV variants, `data/interim` ≈ 321 MB, `data/processed` ≈ 403 MB) |
-| RAM | Full-data training loads ~1.5 M training rows × 70 features; 16 GB is workable but the full benchmark is slow (see [05_tier1_models.md](05_tier1_models.md)) |
+| RAM | Full-data training loads ~1.5 M training rows × 69 features. The recorded dashboard uses published reports and needs far less memory. [Tier-1 models](05_tier1_models.md). |
 | Ollama (optional) | Needed only for real Tier-2 runs. Default model tag `llama3.1:8b` |
 
 ## 3.2 One-command setup
@@ -16,7 +16,7 @@
 ```bash
 make setup     # creates .venv, installs requirements-dev.txt, creates data/model/report dirs, validates config
 make test      # runs the pytest suite
-make lint      # runs ruff on src/ and tests/
+make lint      # runs ruff on src/, tests/, and app/
 ```
 
 What `make setup` does, step by step:

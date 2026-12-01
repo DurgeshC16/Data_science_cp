@@ -6,8 +6,8 @@ the **project root**, not from the current directory, so scripts behave the
 same from `make`, a notebook or another folder. Use a different file with
 `CONFIG=path.yaml` (Make) or `--config path.yaml` (any CLI).
 
-Values marked **PLACEHOLDER** in the file are deliberately unfitted and must be
-replaced by fitted values from a report before results are claimed.
+The served family and gate thresholds are promoted from measured reports with
+`make select-model` and `make select-gate`.
 
 ## Top level
 
@@ -59,13 +59,13 @@ directory layout. `make dirs` creates them.
 
 | Key | Value | Meaning |
 | --- | --- | --- |
-| `model` | `random_forest` | intended default family — **still the Phase-0 placeholder**; the cascade uses the benchmark's choice |
+| `model` | `xgboost` | served family promoted from the benchmark |
 | `calibration` | `isotonic` | `none` \| `isotonic` \| `sigmoid` |
 | `families` | `[random_forest, xgboost, mlp]` | candidates |
 | `tasks` | `[binary, multiclass]` | |
 | `seeds` | `[42, 43, 44]` | final-fit seeds (must be unique) |
 | `n_jobs` / `inference_n_jobs` | -1 / 1 | threads for training / for scoring |
-| `optuna.n_trials` / `time_budget_seconds` | 20 / 600 | per (task, family) |
+| `optuna.n_trials` / `time_budget_seconds` / `train_sample_cap` | 20 / 600 / 50000 | per (task, family), tuning uses a seeded stratified train sample |
 | `selection.metric` | `macro_f1` | on **validation** |
 | `selection.max_p95_latency_ms` | 25.0 | latency budget |
 | `selection.tie_breaker` | `accuracy` | |
@@ -80,8 +80,7 @@ directory layout. `make dirs` creates them.
 
 | Key | Value | Meaning |
 | --- | --- | --- |
-| `max_prob_threshold` | 0.75 | **PLACEHOLDER** |
-| `entropy_threshold` | 1.0 | **PLACEHOLDER** |
+| `max_prob_threshold` / `entropy_threshold` | fitted | promoted p10 thresholds. Runtime profiles also load the fitted tie cutoff from the gate report. |
 | `target_escalation_rate_min` / `max` | 0.05 / 0.15 | target band (min ≤ max validated) |
 | `use_calibrated_probabilities` | true | |
 | `calibrator_fit_split` | `calibration` | `calibration` \| `val` |
@@ -122,7 +121,8 @@ directory layout. `make dirs` creates them.
 | `temperature` | 0.0 | deterministic decoding |
 | `max_tokens` | 512 | |
 | `timeout_seconds` | 120 | |
-| `require_grounded_ids` | true | **declared but not read by any code yet** (see doc 09) |
+| `require_grounded_ids` | true | reject IDs absent from retrieved passages |
+| `prompt_version` | `prompt_v1` | original default. The dashboard defaults to the compact `prompt_v2`. |
 | `max_retries` | 2 | capped at 2 in code |
 | `cache_path` | `models/tier2_cache.json` | |
 
@@ -132,6 +132,7 @@ directory layout. `make dirs` creates them.
 | --- | --- |
 | `batch_size` | 256 |
 | `tier2_concurrency` | 4 |
+| `tier2_policy` | `override` by default for the CLI, `explanation_first` by default in the dashboard |
 | `run_stats_path` | `reports/run_stats.json` |
 
 ## `eval`
@@ -140,7 +141,7 @@ directory layout. `make dirs` creates them.
 | --- | --- | --- |
 | `sample_cap` | 2000 | max flows scored in evaluation (bounds LLM calls) |
 | `calibration_bins` | 15 | ECE / reliability bins |
-| `bootstrap_resamples` | 1000 | for confidence intervals — **no code uses it yet** |
+| `bootstrap_resamples` | 1000 | resampling for experiment confidence intervals |
 | `confidence_level` | 0.95 | |
 | `metrics` | accuracy, macro_f1, per_class_recall, escalation_rate, tier2_latency_ms | planned |
 

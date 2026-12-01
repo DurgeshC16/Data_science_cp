@@ -21,6 +21,8 @@ If the server is off, run `ollama serve` in a second terminal. If the configured
 
 ## Five-minute examiner walkthrough
 
+Keep the slide updates and viva answers available during the review. [PPT update guide](18_ppt_update_guide.md) · [Examiner questions](19_viva.md).
+
 1. Open **Overview**. Switch the traffic distribution to **Attack families**, then compare the two error-capture bars. The two policies used the same escalation count.
 2. In **Traffic Analysis**, choose **Recorded demonstration** and **Curated walkthrough**. The five cases use genuine results from local test and validation recordings. Select a case in the queue and click **Investigate selected flow**.
 3. In **Threat Investigation**, show the direct normal and attack decisions, uncertainty, a validated explanation, and a human-review fallback. Switch the attribution and evidence tabs on an escalated case. Older recordings omit individual entropy, which is shown as not measured.
@@ -30,7 +32,7 @@ If the server is off, run `ollama serve` in a second terminal. If the configured
 
 ## Result interpretation
 
-- Use the [review handout and PPT update table](../reports/review_report.md) for slide values and their scope.
+- Use the [submission results](../reports/submission.md) and [slide-by-slide update guide](18_ppt_update_guide.md) for current values and their scope.
 - Use the [detailed research results](../reports/results.md) and [objective scorecard](16_research_objectives.md#166-traceability-objective--experiment--code--status) to answer questions about baselines, confidence intervals and missing evidence.
 - The full-test routing result measures which Tier-1 errors reached Tier 2. Generated final quality and cost use their own comparisons and denominators.
 - Explain the original override policy and the conservative live policy. The conservative policy preserves the Tier-1 class and shows the Tier-2 recommendation and review status separately.
@@ -42,7 +44,7 @@ If the server is off, run `ollama serve` in a second terminal. If the configured
 - [ ] Open each workspace and check there are no red exceptions or missing figures.
 - [ ] Replay a recorded Tier-2 flow and export a filtered file.
 - [ ] Check Ollama in System status and run the two-flow validation walkthrough.
-- [ ] Keep the Recorded demonstration page and the review handout open before screen sharing.
+- [ ] Keep the Recorded demonstration page and the [submission results](../reports/submission.md) open before screen sharing.
 - [ ] Use `make test` and `make lint` on the pushed `master` commit.
 - [ ] Keep captures, private run logs, raw LLM responses, rating sheets, trained artifacts and exported records local.
 - [ ] If time allows, collect the independent reviews locally and run the scoring targets.

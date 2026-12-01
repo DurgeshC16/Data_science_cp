@@ -57,18 +57,18 @@ only where the fast model is unsure.
 ```
 
 The 5–15 % escalation band is the project's **target**, set in
-`configs/config.yaml` (`gate.target_escalation_rate_min/max`). The real rate on
-CICIDS2017 is **not measured** yet.
+`configs/config.yaml` (`gate.target_escalation_rate_min/max`). The p10 profile
+routed 9.97% of the CICIDS2017 test split. [Submission results](../reports/submission.md).
 
 ## The building blocks (in simple words)
 
 | Block | What it does | Analogy |
 | --- | --- | --- |
-| **Network flow** | One summarised connection between two machines: duration, packet counts, byte counts, timing, TCP flags… (70 numeric features in this project's CICIDS2017 setup) | One row in a phone bill: who called, how long, how much data |
-| **Tier 1** | A Random Forest, XGBoost or small neural network that outputs a probability for each class | A fast triage nurse |
+| **Network flow** | One summarised connection between two machines, described by duration, packets, bytes, timing and flags. The fitted pipeline uses 69 features. | One row in a phone bill: who called, how long, how much data |
+| **Tier 1** | The served multiclass XGBoost outputs seven known-class probabilities. Random Forest and MLP are comparison baselines. | A fast triage nurse |
 | **Calibration** | Adjusts the model's scores so that "90 % confident" really means right ~90 % of the time | Correcting a thermometer that reads too high |
 | **Confidence gate** | Sends a flow to Tier 2 if the top probability is too low **or** the probabilities are too spread out (high entropy) | The nurse saying "I'm not sure, get the specialist" |
-| **SHAP** | Lists which features pushed the model towards "Attack" or "Normal" for this one flow | "The temperature and heart rate were the main reasons" |
+| **SHAP** | Lists the features that raised or lowered the score for the predicted class | "The temperature and heart rate were the main reasons" |
 | **RAG (retrieval)** | Searches a local library of MITRE ATT&CK technique descriptions for passages matching the SHAP evidence | Looking up the symptoms in a medical textbook |
 | **Local LLM** | An open-weight model (default `llama3.1:8b` via Ollama) reads the flow, the SHAP evidence and the retrieved passages and writes a structured answer | The specialist writing a report |
 | **Validator** | Rejects any answer that is not valid JSON, has the wrong shape, or names an ATT&CK technique that does not exist in the local knowledge base | A supervisor checking the report |
@@ -80,9 +80,9 @@ CICIDS2017 is **not measured** yet.
   compute only.
 - **Calibrated thresholds, not guessed ones.** Gate thresholds are fitted on
   the validation split to hit the target escalation band.
-- **Grounding.** The LLM may only cite ATT&CK identifiers that exist in the
-  locally downloaded MITRE bundle; otherwise the answer is retried and finally
-  replaced by "Needs Human Review".
+- **Grounding.** ATT&CK identifiers in the LLM's answer must appear in the
+  retrieved passages and match the local ATT&CK corpus. Validation failures
+  receive bounded retries followed by a "Needs Human Review" fallback.
 - **Leak-free evaluation.** Each split has one job: train fits models,
   validation tunes and sets thresholds, calibration fits the probability
   calibrator, test is only reported. This is what makes any later result

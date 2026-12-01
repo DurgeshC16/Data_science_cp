@@ -158,7 +158,7 @@ Fitted on **train only**, then applied unchanged to every other split:
   whole attack classes);
 - standard scaling.
 
-Result: **70 features**. Saved as `models/cicids2017_preprocessor.joblib` and
+Result: **69 features**. Saved as `models/cicids2017_preprocessor.joblib` and
 `models/cicids2017_features.json`.
 
 ### f) Class weights (no resampling)

@@ -18,7 +18,7 @@ it never invents a threshold or skips preprocessing.
 | Gate thresholds | `reports/gate_report.json` sweep entry nearest the profile (`p05`, `p10`, `p15`, …) |
 | Feature preprocessor | `models/<dataset>_preprocessor.joblib` |
 | SHAP percentiles | fitted from `data/processed/<dataset>_train.parquet` |
-| SHAP explainer | only if the model is binary RF/XGBoost |
+| SHAP explainer | predicted-class Tree SHAP for the served multiclass XGBoost |
 | Retriever | `models/kb_index/` |
 | ATT&CK technique names (for validation) | local KB |
 | Tier-2 explainer | configured LLM backend (Ollama) |
@@ -85,6 +85,9 @@ python -m src.cli run --input flows.csv --gate-profile p10 --out out.jsonl \
 
 # or
 make run-cascade INPUT=flows.csv OUT=out.jsonl GATE_PROFILE=p10 DATASET=cicids2017
+
+# Score the processed unseen-class split with the fitted feature schema
+python -m src.cli run --processed --input data/processed/cicids2017_zeroday_test.parquet --gate-profile p10 --out reports/private_runs/zeroday.jsonl
 ```
 
 The input CSV must contain the raw model feature columns (same names as the
@@ -94,26 +97,17 @@ Exit codes: `0` success, `1` missing artifact / runtime error, `2` bad input
 
 ## 10.6 Streamlit demo (`make demo`)
 
-`app/demo.py` provides an analyst-review UI:
-
-- **Sidebar:** dataset, gate profile (`p05`/`p10`/`p15`), max flows,
-  Tier-2 concurrency, optional token prices.
-- **Main page:** upload a CSV → choose rows → **Run cascade** → live progress
-  and escalation counter → results table → per-flow view with the Tier-1
-  confidence, gate decision and, for escalations, the analyst report card,
-  ATT&CK link, recommended action, retrieved evidence and a SHAP bar chart.
-- **Cost panel:** only shown if the user enters prompt/output token prices;
-  compares the observed cascade cost with an "LLM on every flow" baseline that
-  assumes the mean observed tokens per call. Without measured uncached LLM
-  calls it says "not measured".
-
-There are no built-in sample flows (nothing fabricated). If artifacts are
-missing, the app shows what is missing instead of predicting.
+`app/demo.py` provides six dashboard workspaces for measured overview metrics,
+traffic scoring, per-flow investigation, research analytics, system health and
+export. Live mode scores a seeded validation sample or uploaded CSV and invokes
+local Ollama for escalated flows. Recorded mode replays genuine local results
+or an imported replay package. Both modes can export filtered analyst records
+as JSON or CSV. [Windows launch and examiner walkthrough](17_review_guide.md).
 
 ## 10.7 Status
 
 | Item | Status |
 | --- | --- |
-| Pipeline, CLI, demo code | implemented; tested with synthetic fixtures and `MockBackend` |
-| Real end-to-end run on CICIDS2017 | **not possible yet** — benchmark, calibration and gate reports are missing, Ollama is not running, and no `flows.csv` exists |
-| `reports/run_stats.json` from a real run | not generated |
+| Pipeline and CLI | Verified with fitted CICIDS2017 models and local Ollama |
+| Dashboard modes | Live walkthrough, genuine CSV upload and offline replay verified |
+| Measured run stats | [Frozen run](../reports/run_stats.json) and [200-flow pilot](../reports/run_stats_real200.json) |

@@ -1610,3 +1610,26 @@ documentation for all objectives.
 - Independent human review remains outstanding. Monetary prices are unavailable.
 ### Verification
 - make e4, make experiment-summary, make experiment-figures, make test and make lint.
+
+## Final submission audit (2026-12-01)
+
+### Done
+- Reconciled the dashboard's published metrics, tables and chart inputs with the benchmark, calibration, gate, reliability and E2–E5 JSON artifacts. Added a regression test covering the Overview and Research Analytics.
+- Generated the submission report, three-seed comparison table, per-class results, confusion matrices, routing and quality figure, and architecture diagram. Reviewed the 15-slide source deck and prepared measured replacements, the examiner walkthrough, and viva answers.
+- Updated the research objective scorecard and corrected current documentation about split counts, the 69 fitted features, model selection, gate fitting, Tier-2 grounding, and both dashboard modes.
+
+### Decisions
+- Preserve the original frozen policy results and document the default explanation-first live mode separately. This audit used the published experiment outputs with fresh live and recorded integration checks.
+- Keep datasets, fitted classifiers, per-flow traces, replay exports, human rating sheets and the source PPT local. Publish aggregate JSON, reports and figures.
+
+### Metrics
+- Served multiclass XGBoost scored 99.91% accuracy and 0.9693 macro-F1 (95% CI 0.9651 to 0.9734) on 504,463 test flows. The p10 gate routed 9.97% and captured 433/436 errors, versus 46/436 for equal-count random routing. The paired capture improvement 95% CI was 85.77 to 91.51 percentage points.
+- On 2,000 frozen flows, binary macro-F1 changed from 0.9982 to 0.8947 with the original override. The paired change 95% CI was −0.1197 to −0.0878. At 214 attempts each, the gated-minus-random final binary macro-F1 difference had a 95% CI of −0.0193 to +0.0206.
+
+### Open issues
+- Reviewed ATT&CK mapping accuracy and independent explanation ratings are unmeasured. The provisional retrieval result was below target. Exact token-matched final quality, monetary cost, clean refitting and cross-dataset generalization remain unmeasured.
+- The slide update guide is ready to apply to the original deck.
+
+### Verification
+- `make submission-report`, `make test` (196 passed), and `make lint` passed. Edge verified the real Ollama path, normal and attack flows, genuine CSV upload, invalid input handling, recorded walkthrough, filtered exports and mobile layout. The portable replay also worked on a separate server without model or report artifacts.
+- Checked staged and tracked contents for credential signatures and private artifact paths. The checked-in retrieval files are derived from the public ATT&CK and cited CVE corpus.

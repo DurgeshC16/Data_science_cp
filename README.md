@@ -115,17 +115,15 @@ Launch from PowerShell with `.\.venv\Scripts\python.exe -m streamlit run app/dem
 
 The dashboard includes Overview, Traffic Analysis, Threat Investigation, Research Analytics, System Architecture, and Export. It supports live CSV or validation-sample inference and a curated five-case recorded walkthrough. Recorded aggregate reports work from a clean checkout. Per-flow replay uses genuine local evaluation files or an exported replay package with saved evidence. Live scoring requires the fitted local artifacts. The live walkthrough defaults to the compact prompt and explanation-first decision policy. Historical experiments retain the configuration recorded in their reports.
 
-[Review handout and PPT update table](reports/review_report.md) ? [Windows demo and preflight checklist](docs/17_review_guide.md)
+For an offline review, choose **Traffic Analysis → Recorded demonstration → Curated walkthrough**. The Export workspace can save a replay package with the five cases and their available evidence.
 
-## Project status
+[Submission results and figures](reports/submission.md) · [Objective scorecard](docs/16_research_objectives.md#166-traceability-objective--experiment--code--status) · [PPT updates](docs/18_ppt_update_guide.md) · [Demo guide](docs/17_review_guide.md) · [Viva questions](docs/19_viva.md)
 
-CICIDS2017 preprocessing produced 69 model features and 47 zero-day flows. The
-Tier-1 benchmark supports checkpointed tuning and final fits. The selected
-serving task is multiclass tree classification. Local generation with the
-configured Ollama model has been verified. [Progress log](docs/PROGRESS.md)
+## Final results
 
-Held-out Recall@3 was 4/30 on unreviewed retrieval queries. On 504,463 test flows the gate captured 433 of 436 Tier-1 errors versus 46 for random routing at the same escalation count. In the 200-flow local-LLM run, 13 of 14 escalations fell back to human review. Final equal-cost cascade quality and human-rated usefulness require additional evidence.
-[Research results](reports/results.md)
+The seeded CICIDS2017 split uses 69 features and 504,463 test flows, with a separate 47-flow unseen-class holdout. The served multiclass XGBoost scored 99.91% accuracy and 0.9693 macro-F1. The calibrated p10 gate routed 9.97% and captured 433 of 436 Tier-1 errors, versus 46 with random routing at the same count.
+
+On the frozen 2,000-flow run, the original override reduced binary macro-F1 from 0.9982 to 0.8947 and fell back on 181 of 214 escalations. Equal-attempt final quality was inconclusive. Exact token matching, reviewed ATT&CK accuracy, independent usefulness ratings, and cross-dataset performance remain unmeasured. [Submission results](reports/submission.md).
 
 ## Repository structure
 
@@ -276,8 +274,8 @@ Every flow yields exactly one `OutputRecord` (`src/schema.py`):
 
 All settings live in [`configs/config.yaml`](configs/config.yaml) and are
 validated by `src/config.py`. Main sections: `data`, `split`, `preprocess`,
-`tier1`, `gate`, `shap`, `rag`, `llm`, `pipeline`, `eval`. Values marked
-`PLACEHOLDER` must be replaced by fitted values from reports. Use another file
+`tier1`, `gate`, `shap`, `rag`, `llm`, `pipeline`, `eval`. The served family
+and gate thresholds are promoted from fitted reports. Use another file
 with `CONFIG=my.yaml` (Make) or `--config my.yaml` (CLIs).
 Full reference: [docs/11_configuration_reference.md](docs/11_configuration_reference.md).
 
@@ -285,7 +283,8 @@ Full reference: [docs/11_configuration_reference.md](docs/11_configuration_refer
 
 ```bash
 make test    # pytest (synthetic fixtures; numbers in tests are not dataset results)
-make lint    # ruff check src tests
+make lint    # ruff check src tests app
+make submission-report  # regenerate the final tables and figures from published JSON
 ```
 
 ## Documentation
@@ -310,9 +309,9 @@ Reports: [`reports/results.md`](reports/results.md) (experiment status),
 
 ## Roadmap
 
-1. Complete the frozen 2,000-flow evaluation and the equal-cost, gate-profile and Tier-2 ablations. The Tier-1 benchmark, port ablation, calibration, real 200-flow pilot and 47-flow zero-day evaluation have published results.
-2. Collect independent reviews of the retrieval queries and proposed ATT&CK mappings, then obtain blinded explanation ratings.
-3. Report remaining objectives against their success criteria. Cross-dataset evaluation requires a separate CICIoT2023 download.
+1. Collect independent reviews of the retrieval queries and ATT&CK mappings, then obtain blinded explanation ratings from two raters.
+2. Evaluate the explanation-first policy on a fresh holdout and capture complete telemetry for an exact token-matched comparison.
+3. Reproduce the full pipeline independently and evaluate generalization on a second dataset.
 
 Full plan: [docs/14_project_status_and_roadmap.md](docs/14_project_status_and_roadmap.md).
 

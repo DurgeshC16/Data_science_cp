@@ -126,7 +126,7 @@ Gaps: G1, G3 (papers 4, 5, 7, 11).
 | O2.5 | Full cascade quality is at least not worse than Tier 1 alone (E1), with CIs |
 
 Evidence: `make calibrate-*`, `make gate-*`, E1, E3.
-Current evidence: Calibration and equal-count error capture are measured. Final generated quality is reported separately once the paired runs finish.
+Current evidence: Calibration and improved equal-count error capture are measured. Equal-attempt final quality did not establish an advantage, and the original override degraded binary macro-F1.
 
 ### O3 — Cost- and latency-aware use of the LLM
 
@@ -142,7 +142,7 @@ Gaps: G1, G2 (papers 6, 8, 9, 10, 11, 12).
 | O3.4 | Cost-vs-macro-F1 Pareto figure; any money cost uses **stated** GPU-hour or token-price assumptions |
 
 Evidence: E2, E3 (LLM-on-every-flow arm), `run_stats.json`.
-Current evidence: The real pilot measured tokens and latency. The gate-profile comparison is a separate experiment. Monetary cost remains unmeasured.
+Current evidence: E2 measures profile-level tokens and recorded latency. E3 measures the always-on subsample and extrapolates resource use. Monetary cost and exact token matching remain unmeasured.
 
 ### O4 — Grounded, ATT&CK-mapped, plain-language explanations
 
@@ -159,7 +159,7 @@ and retrieved ATT&CK text.* Gaps: G4, G5, G6 (papers 5, 6, 7, 8, 12, 13, 14).
 | O4.5 | **E6:** top-1 ATT&CK agreement against a human-verified lookup, overall and per class |
 
 Evidence: E4, E6, `reports/retrieval_eval.json`.
-Current evidence: Strict retrieval grounding is enforced. Provisional held-out Recall@3 is 4/30. ATT&CK mapping accuracy awaits independent review.
+Current evidence: Strict retrieval grounding is enforced. Provisional held-out Recall@3 is 4/30. E4 is complete on 30 common routed cases. ATT&CK mapping accuracy awaits independent review.
 
 ### O5 — Reliable and safe LLM output
 
@@ -175,7 +175,7 @@ LLM answer can never silently become a final verdict.* Gaps: G7 (papers 6, 8,
 | O5.4 | Cached answers are invalidated whenever evidence changes (cache key covers the full prompt) |
 
 Evidence: `tests/test_tier2.py`, E4, `run_stats.json`.
-Current evidence: Mock fault tests cover strict validation and cache invalidation. Pilot telemetry and the compact prompt validation trial are measured.
+Current evidence: Fault tests cover strict validation and cache invalidation. Full-run retry and fallback rates are measured. The compact-prompt validation trial is a separate small non-test study.
 
 ### O6 — Behaviour on unseen (zero-day) attacks
 
@@ -216,7 +216,7 @@ actionable.* Gaps: G4, G10 (papers 6, 7, 8).
 | O8.1 | **E7:** 50 balanced escalated cases exported with flow, SHAP, evidence and output |
 | O8.2 | At least two raters score correctness, clarity and usefulness; inter-rater agreement reported |
 
-Current evidence: Two independent human rating sheets remain outstanding.
+Current evidence: Fifty blinded cases were exported from the frozen run. Two independent human rating sheets remain outstanding.
 
 ---
 
@@ -241,18 +241,22 @@ Current evidence: Two independent human rating sheets remain outstanding.
 
 ## 16.6 Traceability: objective → experiment → code → status
 
-Current scorecard as of 2026-12-01. Each objective links to measured evidence or the remaining requirement.
+Final submission scorecard, December 1, 2026. **Met** means the stated evaluation criterion has evidence. **Partially met** means key criteria were verified and at least one remains open or failed. **Not met** records an observed shortfall. **Not measured** records an unevaluated objective.
 
-| Objective | Experiment and code | Status | Evidence or missing observation |
-| --- | --- | --- | --- |
-| O1 | Tier-1 benchmark and port ablation, src/tier1 and src/eval/port_ablation.py | Met | [18 fits](../reports/tier1_benchmark.json), [class intervals](../reports/tier1_class_results.json), [port ablation](../reports/port_ablation.json) |
-| O2 | Calibration and gate, E1 and E3 | Not measured | [Calibration](../reports/calibration_report.json) and [routing](../reports/gate_report.json) measured. [Equal-count error capture](../reports/e3_error_capture.json) measured. [Gate and calibration variants](../reports/e3_gate_ablations.json) measured. Final E3 quality comparison pending. |
-| O3 | E2 and E3, src/eval/experiments.py | Not measured | [Real cost counters](../reports/run_stats_real200.json). Profile comparison pending. No currency price supplied. |
-| O4 | Retrieval, E4 and E6 | Not met | [Provisional held-out Recall@3](../reports/retrieval_eval.json) below target; human-reviewed accuracy [not measured](../reports/e6.json). |
-| O5 | E4 and src/tier2/validate.py | Not measured | [Pilot retry, fallback and number-warning counts](../reports/tier2_reliability.json) and [first-response ID audit](../reports/e4_validator_pilot.json). No validated IDs emitted in the pilot. [Validation prompt study](../reports/prompt_comparison.json) measured schema-guided acceptance on non-test flows. Held-out full-sample reliability pending. |
-| O6 | E5 and src/gate/gate.py | Met | [E5 verdicts](../reports/e5.json). Of 47 held-out flows, 25 escalated and all 25 fell back to human review. |
-| O7 | Local execution and reproducibility | Not measured | [Real local run](../reports/run_stats_real200.json). [Clean-checkout tests and aggregate replay](../reports/clean_checkout.json) passed in the existing Python environment. The [review checkout](../reports/review_clean_checkout.json) passed 191 tests and regenerated the handout byte-for-byte without local data. Fresh installation, refitting and full generation replay are unmeasured. |
-| O8 | E7 and src/eval/rater_agreement.py | Not measured | [50 blinded cases exported](../reports/e7_review_export.json) from 108 available routes in the fixed prefix. Two completed independent rating sheets needed. |
+| Objective | Status | Evidence and remaining criteria |
+| --- | --- | --- |
+| O1 · Tier-1 benchmark | Met | 18 fits, validation-based selection, class recall with intervals, validation latency, and destination-port ablation. [Training code](../src/tier1/train.py), [benchmark](../reports/tier1_benchmark.json), [class results](../reports/tier1_class_results.json), [port ablation](../reports/port_ablation.json). |
+| O2 · Confidence gate | Partially met | p10 routed 9.97% and captured 433/436 errors versus 46/436 for random at equal routing volume. Equal-attempt final quality was inconclusive. The original override degraded binary macro-F1, so O2.5 failed. [Gate code](../src/gate/gate.py), [gate report](../reports/gate_report.json), [routing control](../reports/e3_error_capture.json), [E1](../reports/e1.json), [E3](../reports/e3.json). |
+| O3 · LLM resources | Partially met | E2 reports observed tokens and cached batch timings plus a serial replay latency estimate. E3 reports the 48-flow always-on sample and extrapolation. A request failure lacked observed first-call tokens, leaving exact cost-matched quality unmeasured. Monetary cost is unmeasured. [Experiment code](../src/eval/experiments.py), [E2](../reports/e2.json), [E3](../reports/e3.json). |
+| O4 · Grounded explanations and mapping | Not met | Schema and grounding checks run. Held-out Recall@3 was 4/30 on provisional labels, below the project threshold. E4 completed its paired ablation. E6 human-verified mapping accuracy remains unmeasured. [Retrieval code](../src/rag), [retrieval report](../reports/retrieval_eval.json), [E4](../reports/e4.json), [E6](../reports/e6.json). |
+| O5 · Output reliability | Partially met | Validation, fallback, retry limits and cache invalidation were tested. Original frozen run had 181 fallbacks in 214 routes and emitted no technique IDs. The unsupported-ID rate therefore has no denominator in that run. [Validator](../src/tier2/validate.py), [full audit](../reports/tier2_reliability_full.json), [prompt comparison](../reports/prompt_comparison.json). |
+| O6 · Unseen classes | Met | 25 of 47 withheld flows escalated and all 25 required review. The study characterizes routing and fallback on these two classes. [Experiment code](../src/eval/experiments.py), [E5](../reports/e5.json). |
+| O7 · Local and reproducible | Partially met | Verified local Ollama inference, portable offline replay and clean-checkout regeneration of aggregate results. Independent raw-data refitting and full generation replay remain unmeasured. [Cascade](../src/pipeline/cascade.py), [runtime](../reports/ollama_runtime.json), [reproduction](../reports/review_clean_checkout.json). |
+| O8 · Human usefulness | Partially met | Fifty blinded cases exported. Independent ratings and inter-rater agreement are unmeasured. [Rating code](../src/eval/rater_agreement.py), [E7](../reports/e7.json). |
+| S1 · Cross-dataset generalization | Not measured | The final benchmark uses CICIDS2017. |
+| S2 · Multiclass and MLP attribution | Partially met | Predicted-class Tree SHAP works on multiclass tree models. The MLP is a benchmark baseline and its attributions are unmeasured. |
+| S3 · Curated CVE evidence | Met | One sourced CVE record is available. [Curated record](../data/kb/cve_curated.csv), [corpus metadata](../data/kb/attack_source.json). |
+| S4 · Learned escalation policy | Not measured | E3 compares fixed gating and seeded random routing. |
 
 ## 16.7 How these objectives are used
 

@@ -8,11 +8,11 @@ retrieval).
 ## 7.1 SHAP in plain words
 
 SHAP (SHapley Additive exPlanations) splits one prediction into per-feature
-contributions. For one flow it answers: "starting from the average score, how
-much did each feature push this flow towards *Attack* or towards *Normal*?"
+contributions. For one flow it shows how each feature moves the model score
+relative to the explanation baseline.
 
-- Positive SHAP value → pushed **toward Attack**.
-- Negative SHAP value → pushed **toward Normal**.
+- Positive SHAP value → raises the explained class score.
+- Negative SHAP value → lowers the explained class score.
 - Larger absolute value → more important for this flow.
 
 Code: `src/explain/shap_explainer.py` → `Tier1TreeExplainer`.
@@ -27,7 +27,7 @@ features by absolute contribution:
   "feature": "<model feature name>",
   "value": <feature value as seen by the model>,
   "value_words": "<low | typical | high> <plain-English meaning>",
-  "direction": "toward Attack | toward Normal | neutral",
+  "direction": "toward <class> | away from <class> | neutral",
   "shap_value": <signed contribution>,
   "magnitude": <absolute contribution>
 }
@@ -56,20 +56,19 @@ separately as "flow details".
 
 ### Limits of the current implementation
 
-- Supports **binary** (`Normal`/`Attack`) **Random Forest and XGBoost** only.
-- MLP and multiclass models are rejected on purpose (no unambiguous "direction"
-  yet). If the selected Tier-1 model is not a binary tree model, the cascade
-  has no SHAP explainer and every escalated flow becomes a
-  `Needs Human Review` fallback.
-- `shap.background_samples`, `max_display_features`, `benchmark_calls` are
-  configured; per-flow SHAP latency on the real model is **not measured**.
+- Supports binary and multiclass Random Forest and XGBoost. Multiclass
+  explanations use the calibrated Tier-1 predicted class. Binary explanations
+  retain the Attack/Normal direction convention.
+- MLP attributions are unmeasured. Real-run stage timing includes SHAP.
+  [Run statistics](../reports/run_stats.json).
 
 ## 7.2 The retrieval query
 
-`retrieval_query()` builds a short text query from the flow and the SHAP words:
+`retrieval_query()` combines the Tier-1 predicted class, available protocol
+and port, and SHAP wording:
 
 ```
-<PROTOCOL> flow | network flow, to port <destination_port>, [service], <value_words of top features>
+<predicted class> | <protocol> flow | <destination port>, [service], <value_words of top features>
 ```
 
 - The service name is used only if it is supplied — it is **never inferred
@@ -108,6 +107,6 @@ How it is used:
 | --- | --- |
 | Tree SHAP code + unit tests | done |
 | Feature dictionary meanings | **empty** (TODO) |
-| Per-flow SHAP overhead on the real model | not measured |
+| Per-flow SHAP overhead on the real model | [Recorded stage timings](../reports/run_stats.json) |
 | ATT&CK lookup human verification | **not done** |
-| SHAP for multiclass / MLP | not implemented |
+| SHAP for multiclass / MLP | Predicted-class Tree SHAP verified. MLP attribution is unmeasured. |
