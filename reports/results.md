@@ -172,6 +172,23 @@ queries (13.3%, bootstrap 95% CI 3.3 to 26.7%). All labels await human review.
 
 [E1 measurements](e1.json)
 
+### E2 on 2,000 test flows
+
+Every profile used one generation attempt per escalation.
+
+| Gate | Escalated | Input + output tokens per 1,000 flows | Mean / p95 batch response time (s) | Cache hits |
+| --- | ---: | ---: | ---: | ---: |
+| p05 | 4.80% | 152,530 | 0.92 / 1.32 | 96 |
+| p10 | 10.70% | 338,532 | 1.73 / 2.54 | 214 |
+| p15 | 15.40% | 488,246 | 208.32 / 295.73 | 229 |
+
+Timing includes cache hits. Token counts include the original calls for replayed answers. Monetary cost is not measured.
+p05 serial replay estimate, mean / p95 batch latency 244.92 / 372.52 s. This adds recorded backend call time for cache hits.
+p10 serial replay estimate, mean / p95 batch latency 552.34 / 833.83 s. This adds recorded backend call time for cache hits.
+p15 serial replay estimate, mean / p95 batch latency 793.69 / 1082.61 s. This adds recorded backend call time for cache hits.
+
+[E2 measurements](e2.json)
+
 ### E3 on 2,000 test flows
 
 | Arm | Routed | Binary macro-F1 | 95% CI for difference from Tier 1 | Exact multiclass accuracy |

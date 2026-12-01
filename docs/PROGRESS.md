@@ -1568,3 +1568,18 @@ documentation for all objectives.
 - Per-flow replay with complete SHAP and passages requires the original local recordings. Exported JSON or JSONL can replay the validated records on another machine.
 ### Verification
 - make test and make lint passed. Edge verified all workspaces, the curated five-case replay, evidence tabs, filters, filtered CSV/JSON, genuine JSONL import, live Ollama inference, genuine CICIDS2017 upload, invalid CSV handling and the mobile layout. An isolated unreachable Ollama endpoint preserved recorded mode and triggered the real live fallback path.
+
+## E2 frozen evaluation (2026-12-01)
+
+### Done
+- Evaluated the study on 2000 frozen flows. Evidence in reports/e2.json and reports/results.md.
+### Decisions
+- Human review counts as a binary alert and a multiclass abstention. Original tokens and resumed timings describe different aspects of resource use.
+### Metrics
+- p05 macro-F1 0.9642757503793575. Paired difference from Tier 1 (bootstrap 95% CI -0.044831841549076344 to -0.02418639853100655).
+- p10 macro-F1 0.8947327682959867. Paired difference from Tier 1 (bootstrap 95% CI -0.11970234602589973 to -0.08784268991968382).
+- p15 macro-F1 0.8511555147611412. Paired difference from Tier 1 (bootstrap 95% CI -0.16597473405422095 to -0.12984135254895893).
+### Open issues
+- Independent human review remains outstanding. Monetary prices are unavailable.
+### Verification
+- make e2, make experiment-summary, make experiment-figures, make test and make lint.
