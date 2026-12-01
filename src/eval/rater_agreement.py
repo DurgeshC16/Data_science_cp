@@ -14,12 +14,24 @@ from src.config import Config, DEFAULT_CONFIG_PATH, PROJECT_ROOT, load_config
 from src.tier1.train import _git_commit
 
 
-def score(config: Config) -> None:
+def score(config: Config, review_prefix: bool = False) -> None:
     """Read paired E7 sheets and write ordinal agreement with case-bootstrap intervals."""
     folder = PROJECT_ROOT / config.paths.reports
-    private = folder / "private_runs" / "e7"
+    name = "e7_review" if review_prefix else "e7"
+    private = folder / "private_runs" / name
     keys = ["correctness", "clarity", "usefulness"]
     sheets = [pd.read_csv(private / f"rater_{name}.csv") for name in ("a", "b")]
+    reference = pd.read_csv(private / "blinded_rating_sheet.csv")
+    case_columns = [name for name in reference.columns if name not in keys]
+    original = reference[case_columns].sort_values("case").reset_index(drop=True)
+    for sheet in sheets:
+        if not set(case_columns).issubset(sheet.columns):
+            raise ValueError("A rating sheet is missing the original case evidence")
+        compared = sheet[case_columns].sort_values("case").reset_index(drop=True)
+        if not compared.equals(original):
+            raise ValueError(
+                "Both ratings must preserve the cases in the blinded source sheet"
+            )
     merged = sheets[0].merge(
         sheets[1], on="case", validate="one_to_one", suffixes=("_a", "_b")
     )
@@ -59,10 +71,11 @@ def score(config: Config) -> None:
             "finite_bootstrap_draws": len(finite),
             "mean_by_rater": values.mean(axis=0).tolist(),
         }
-    (folder / "e7_ratings.json").write_text(
+    (folder / f"{name}_ratings.json").write_text(
         json.dumps(
             {
                 "n_cases": len(merged),
+                "case_source": name,
                 "ratings": results,
                 "git_commit": _git_commit(),
                 "config": config.model_dump(mode="json"),
@@ -77,4 +90,10 @@ def score(config: Config) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
-    score(load_config(parser.parse_args().config))
+    parser.add_argument(
+        "--review-prefix",
+        action="store_true",
+        help="Score the prespecified prefix export.",
+    )
+    args = parser.parse_args()
+    score(load_config(args.config), args.review_prefix)

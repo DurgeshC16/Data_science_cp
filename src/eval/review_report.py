@@ -120,6 +120,10 @@ def render(cfg: Config) -> None:
             if report.get("status") == "complete"
             else "not measured in a completed run."
         )
+        if name == "e7" and report.get("status") != "complete":
+            early = load("e7_review_export")
+            if early:
+                status = f"{early['exported']} cases from a fixed prefix of {early['prefix_rows']:,} flows. Ratings are not measured. [Review export](e7_review_export.json)."
         lines.append(f"- **{purpose}.** {status}")
     lines.extend(
         [

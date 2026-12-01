@@ -169,3 +169,13 @@ compare-prompts:
 .PHONY: review-report
 review-report:
 	@$(VENV_PY) -m src.eval.review_report --config $(CONFIG)
+
+REVIEW_RECORDING ?= reports/private_runs/test_sample_review_resume.jsonl
+REVIEW_PREFIX ?= 1000
+.PHONY: e7-review-export
+e7-review-export:
+	@$(VENV_PY) -m src.eval.rating_review --config $(CONFIG) --recording $(REVIEW_RECORDING) --prefix $(REVIEW_PREFIX)
+
+.PHONY: e7-review-ratings
+e7-review-ratings:
+	@$(VENV_PY) -m src.eval.rater_agreement --config $(CONFIG) --review-prefix

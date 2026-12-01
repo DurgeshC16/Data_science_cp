@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any, BinaryIO
 
@@ -37,22 +38,38 @@ def selected_run(benchmark: dict, classes: dict, task: str | None = None) -> dic
     )
 
 
-def read_upload(source: BinaryIO, limit: int) -> tuple[pd.DataFrame, bool]:
+def read_upload(
+    source: BinaryIO, limit: int, dataset: str | None = None
+) -> tuple[pd.DataFrame, bool]:
     """Read a bounded CSV with unique columns and unique, nonempty flow IDs."""
-    from src.data.loader import normalise_columns
+    from src.data.loader import _fix_cicids2017_columns, normalise_columns
 
     source.seek(0)
     header = next(csv.reader(io.StringIO(source.readline().decode("utf-8-sig"))), [])
-    if not header or len(set(header)) != len(header):
-        raise ValueError("Use a CSV with a header and unique column names.")
+    if not header or not all(column.strip() for column in header):
+        raise ValueError("Use a CSV with a header and nonempty column names.")
+    names = normalise_columns(pd.DataFrame(columns=header)).columns
+    duplicates = {name: count for name, count in Counter(names).items() if count > 1}
+    if duplicates:
+        if dataset != "cicids2017" or duplicates != {"fwd_header_length": 2}:
+            raise ValueError("Column names must be unique after normalization.")
+        names = list(names)
+        first = names.index("fwd_header_length")
+        names[names.index("fwd_header_length", first + 1)] = "fwd_header_length.1"
+        if len(names) != len(set(names)):
+            raise ValueError("Ambiguous CICIDS2017 Fwd Header Length columns.")
     source.seek(0)
-    frame = normalise_columns(
-        pd.read_csv(source, nrows=limit + 1, dtype={"flow_id": "string"})
+    frame = pd.read_csv(
+        source,
+        header=0,
+        names=list(names),
+        nrows=limit + 1,
+        dtype={"flow_id": "string"},
     )
-    if frame.empty or frame.columns.has_duplicates:
-        raise ValueError(
-            "Provide at least one row and unique normalized feature names."
-        )
+    if dataset == "cicids2017":
+        frame = _fix_cicids2017_columns(frame)
+    if frame.empty:
+        raise ValueError("Provide at least one flow row.")
     truncated = len(frame) > limit
     frame = frame.iloc[:limit].copy()
     if "flow_id" not in frame:

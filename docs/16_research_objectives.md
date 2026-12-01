@@ -109,8 +109,7 @@ multi-seed protocol, including latency.* Gaps: G2, G10 (papers 1, 2, 4).
 | O1.6 | `destination_port` shortcut ablation reported |
 
 Evidence: `make tier1-benchmark` → `reports/tier1_benchmark.json`; E1 (Tier-1 arm).
-Status: O1.1 ✅ (real data, `reports/split_summary.md`); O1.2–O1.5 code ready,
-**benchmark interrupted, not measured**; O1.6 not started.
+Current evidence: Benchmark, latency, per-class recall and port ablation are measured. See the O1 scorecard entry.
 
 ### O2 — Calibrated, confidence-gated escalation *(central objective)*
 
@@ -127,7 +126,7 @@ Gaps: G1, G3 (papers 4, 5, 7, 11).
 | O2.5 | Full cascade quality is at least not worse than Tier 1 alone (E1), with CIs |
 
 Evidence: `make calibrate-*`, `make gate-*`, E1, E3.
-Status: code ready; **not measured** (blocked on O1).
+Current evidence: Calibration and equal-count error capture are measured. Final generated quality is reported separately once the paired runs finish.
 
 ### O3 — Cost- and latency-aware use of the LLM
 
@@ -143,7 +142,7 @@ Gaps: G1, G2 (papers 6, 8, 9, 10, 11, 12).
 | O3.4 | Cost-vs-macro-F1 Pareto figure; any money cost uses **stated** GPU-hour or token-price assumptions |
 
 Evidence: E2, E3 (LLM-on-every-flow arm), `run_stats.json`.
-Status: telemetry implemented; **not measured** (needs O1, O2 and Ollama).
+Current evidence: The real pilot measured tokens and latency. The gate-profile comparison is a separate experiment. Monetary cost remains unmeasured.
 
 ### O4 — Grounded, ATT&CK-mapped, plain-language explanations
 
@@ -160,10 +159,7 @@ and retrieved ATT&CK text.* Gaps: G4, G5, G6 (papers 5, 6, 7, 8, 12, 13, 14).
 | O4.5 | **E6:** top-1 ATT&CK agreement against a human-verified lookup, overall and per class |
 
 Evidence: E4, E6, `reports/retrieval_eval.json`.
-Status: pipeline implemented. O4.2 is **not enforced yet**: the setting
-exists but no code reads it. Retrieval is provisional (dense Recall@3 = 0.15
-on unreviewed queries). The ATT&CK lookup has not been reviewed. E4 and E6 are
-not measured.
+Current evidence: Strict retrieval grounding is enforced. Provisional held-out Recall@3 is 4/30. ATT&CK mapping accuracy awaits independent review.
 
 ### O5 — Reliable and safe LLM output
 
@@ -179,8 +175,7 @@ LLM answer can never silently become a final verdict.* Gaps: G7 (papers 6, 8,
 | O5.4 | Cached answers are invalidated whenever evidence changes (cache key covers the full prompt) |
 
 Evidence: `tests/test_tier2.py`, E4, `run_stats.json`.
-Status: O5.1 and O5.3 ✅ in unit tests (mock backend). O5.2 is not measured.
-O5.4 is **not met**: the cache key ignores SHAP features and passages.
+Current evidence: Mock fault tests cover strict validation and cache invalidation. Pilot telemetry and the compact prompt validation trial are measured.
 
 ### O6 — Behaviour on unseen (zero-day) attacks
 
@@ -195,7 +190,7 @@ how Tier 2 handles them.* Gaps: G8 (papers 2, 3, 15).
 | O6.4 | Small-sample limitation (47 rows) stated next to every E5 number |
 
 Evidence: E5, `reports/gate_report.json` (`zeroday` block).
-Status: O6.1 ✅; the rest are not measured.
+Current evidence: The withheld 47-flow evaluation and Tier-2 verdicts are measured.
 
 ### O7 — Local, private, reproducible system
 
@@ -209,8 +204,7 @@ provenance.* Gaps: G9, G10 (papers 6, 9, 10).
 | O7.3 | Every report records config values and git commit; `make test` and `make lint` pass |
 | O7.4 | A clean clone plus downloaded data can reproduce every reported number |
 
-Status: O7.2 and O7.3 ✅. O7.1 is implemented but Ollama is not set up. O7.4
-can't be checked until the experiments exist.
+Current evidence: Local Ollama execution and clean-checkout aggregate replay are verified. Independent raw-data refitting and full generation replay are unmeasured.
 
 ### O8 — Usefulness to analysts (human evaluation)
 
@@ -222,7 +216,7 @@ actionable.* Gaps: G4, G10 (papers 6, 7, 8).
 | O8.1 | **E7:** 50 balanced escalated cases exported with flow, SHAP, evidence and output |
 | O8.2 | At least two raters score correctness, clarity and usefulness; inter-rater agreement reported |
 
-Status: not started (needs real escalated cases and raters).
+Current evidence: Two independent human rating sheets remain outstanding.
 
 ---
 
@@ -247,7 +241,7 @@ Status: not started (needs real escalated cases and raters).
 
 ## 16.6 Traceability: objective → experiment → code → status
 
-Current scorecard as of 2026-12-01. Earlier objective descriptions retain their historical status.
+Current scorecard as of 2026-12-01. Each objective links to measured evidence or the remaining requirement.
 
 | Objective | Experiment and code | Status | Evidence or missing observation |
 | --- | --- | --- | --- |
@@ -258,7 +252,7 @@ Current scorecard as of 2026-12-01. Earlier objective descriptions retain their 
 | O5 | E4 and src/tier2/validate.py | Not measured | [Pilot retry, fallback and number-warning counts](../reports/tier2_reliability.json) and [first-response ID audit](../reports/e4_validator_pilot.json). No validated IDs emitted in the pilot. [Validation prompt study](../reports/prompt_comparison.json) measured schema-guided acceptance on non-test flows. Held-out full-sample reliability pending. |
 | O6 | E5 and src/gate/gate.py | Met | [E5 verdicts](../reports/e5.json). Of 47 held-out flows, 25 escalated and all 25 fell back to human review. |
 | O7 | Local execution and reproducibility | Not measured | [Real local run](../reports/run_stats_real200.json). [Clean-checkout tests and aggregate replay](../reports/clean_checkout.json) passed in the existing Python environment. Fresh installation, refitting and full generation replay are unmeasured. |
-| O8 | E7 and src/eval/rater_agreement.py | Not measured | Two completed independent rating sheets needed. |
+| O8 | E7 and src/eval/rater_agreement.py | Not measured | [50 blinded cases exported](../reports/e7_review_export.json) from 108 available routes in the fixed prefix. Two completed independent rating sheets needed. |
 
 ## 16.7 How these objectives are used
 

@@ -1,4 +1,4 @@
-﻿# Cascade-XID review and demonstration
+# Cascade-XID review and demonstration
 
 ## Launch on Windows
 
@@ -23,8 +23,8 @@ If the server is off, run `ollama serve` in a second terminal. If the configured
 
 1. Open **Overview**. Read the four published measurements and compare the error counts captured by confidence gating versus seeded random routing. Both used the same escalation count.
 2. Open **Benchmark**. Show the multiclass three-seed comparison, the served XGBoost confusion matrix and recall for the smallest classes. Show validation-row p95 latency.
-3. Open **Flow analysis** and choose **Recorded evaluation**. Select the 200-flow pilot or the frozen sample once complete. Choose **Tier 2** and inspect the analyst verdict, signed SHAP evidence where saved, retrieved passages and human-review status. Download the filtered JSON or CSV.
-4. Switch to **Live inference** and choose **Validation sample**. Check **Show one direct and one escalated flow**. Leave **Explanation first** and **Compact schema-guided prompt** selected. Click **Analyze flows**. Show confidence, entropy, the Tier-1 prediction and the separately validated Tier-2 verdict. This pair demonstrates both routes. It does not estimate research performance.
+3. Open **Flow analysis** and choose **Recorded evaluation**. Select the 200-flow pilot to show fallbacks, the compact-prompt validation trial to show accepted explanations, or the frozen test sample once complete. Choose **Tier 2** and inspect the analyst verdict, signed SHAP evidence where saved, retrieved passages and human-review status. Download the filtered JSON or CSV.
+4. Switch to **Live inference** and choose **Validation sample**. Check **Show one direct and one escalated flow**. Leave **Explanation first** and **Compact schema-guided prompt** selected. Click **Analyze flows**. Show confidence, entropy, the Tier-1 prediction and the separately validated Tier-2 verdict. This pair demonstrates both routes and prefers a benign direct verdict and an attack-class escalation when both are available. It is an illustrative sample.
 5. Open **Research evidence**. Show raw-versus-calibrated metrics, the fallback and retrieval evidence, and the unseen-class outcomes. Explain that the prompt trial used non-test rows and that human review remains part of the research protocol.
 
 ## Result interpretation
@@ -50,4 +50,12 @@ If the server is off, run `ollama serve` in a second terminal. If the configured
 
 Ask an independent reviewer to enter a decision, supported technique IDs, rationale with sources, and reviewer code in `reports/attack_lookup_review.csv`. The provisional retrieval queries have a separate sheet at `reports/retrieval_query_review.csv`. Complete its decision and evidence fields with cited sources. Preserve existing candidates and mark uncertain rows unapproved.
 
-When E7 exports `reports/private_runs/e7/rater_a.csv` and `rater_b.csv`, assign one file to each of two independent raters. Each scores correctness, clarity and usefulness from 1 to 5 without viewing the other sheet. Use the [experiment rubric](13_experiments_and_evaluation.md#134-scoring-conventions-and-review), then run `make e7-ratings`. Keep the completed sheets and review identities local.
+The first 1,000 flows of the frozen run provided 108 eligible escalations.
+The separate deadline review export includes 50 evidence-backed cases in
+`reports/private_runs/e7_review/rater_a.csv` and `rater_b.csv`. Assign one file
+to each of two independent raters. Each scores correctness, clarity and
+usefulness from 1 to 5 without viewing the other sheet. Preserve all other
+columns. Use the [experiment rubric](13_experiments_and_evaluation.md#134-scoring-conventions-and-review)
+and run `make e7-review-ratings` after both sheets are complete. These sheets
+are for the fixed-prefix E7 analysis. The full-sample E7 export has its own
+folder and scoring target. Keep the sheets and reviewer identities local.

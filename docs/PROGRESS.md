@@ -1444,3 +1444,18 @@ documentation for all objectives.
 - Independent ATT&CK, retrieval and E7 reviews are outstanding. Full frozen generation, matched-cost routing and ablation aggregate reports depend on completion of the local queue.
 ### Verification
 - make compare-prompts, make experiment-figures, make review-report and make lint. Exercised Overview, Benchmark, Research evidence, Recorded evaluation, CSV export and the mobile viewport in Edge. A real live validation pair returned one direct and one Ollama-scored result and both exported records passed OutputRecord.
+
+## Final demo compatibility and early blinded review (2026-12-01)
+
+### Done
+- Verified live and recorded workflows in Edge. Accepted genuine CICIDS2017 CSV headers using the project loader's duplicate-column handling. Fixed a stale Streamlit export when a different recording is selected, and added a regression test.
+- Saved validated compact-prompt validation records for offline replay. Prepared two independent rating sheets with genuine frozen-run evidence.
+### Decisions
+- The live walkthrough prefers a direct benign decision and an attack-class escalation from a seeded validation pool. This is an illustration. The early E7 review holds a fixed 1,000-flow prefix and selects cases among its completed routes; the full E7 export remains separate.
+### Metrics
+- All 12 compact-prompt IDs were supported by retrieved evidence, and 0 of 15 accepted compact answers warned about extra numeric values. Human-reviewed correctness remains unmeasured.
+- Exported 50 cases from 108 escalated rows within the fixed prefix. Both rating files contain identical cases and all rating fields are blank. See reports/e7_review_export.json.
+### Open issues
+- Independent rating, mapping and retrieval confirmations remain outstanding. The full frozen queue and secondary generated arms continue locally.
+### Verification
+- make e7-review-export, make review-report, make lint and make test (190 passed). Edge checked genuine CSV upload, live Ollama output and evidence, recorded compact replay, correct export record counts and mobile layout.

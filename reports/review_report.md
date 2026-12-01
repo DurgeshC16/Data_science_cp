@@ -40,7 +40,7 @@ The real-model run on **200** flows recorded **13/14** fallbacks, **40** attempt
 - **Gate-profile cost and latency.** not measured in a completed run.
 - **Generated routing comparison.** not measured in a completed run.
 - **SHAP and retrieval ablations.** not measured in a completed run.
-- **Blinded case export.** not measured in a completed run.
+- **Blinded case export.** 50 cases from a fixed prefix of 1,000 flows. Ratings are not measured. [Review export](e7_review_export.json).
 
 ![Equal-count routing control](figures/e3_error_capture.png)
 

@@ -166,6 +166,7 @@ def _tier2(reports: Path) -> None:
                         "Accepted": round(values["accepted"]["rate"] * split["n"]),
                         "Prompt tokens": values["prompt_tokens"],
                         "Output tokens": values["output_tokens"],
+                        "Validated IDs": values["validated_ids"],
                     }
                 )
         st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import os
 import tempfile
 from pathlib import Path
@@ -295,12 +296,21 @@ def _review(records: list[dict], details: dict, stats: dict, mode: str) -> None:
         st.info("No flows match this route filter.")
         return
     json_data, csv_data = export_records(visible.to_dict("records"))
+    export_id = hashlib.sha256(json_data.encode("utf8")).hexdigest()[:16]
     d1, d2, _ = st.columns([1, 1, 2])
     d1.download_button(
-        "Export filtered JSON", json_data, "cascade_results.json", "application/json"
+        "Export filtered JSON",
+        json_data,
+        "cascade_results.json",
+        "application/json",
+        key=f"json-{export_id}",
     )
     d2.download_button(
-        "Export filtered CSV", csv_data, "cascade_results.csv", "text/csv"
+        "Export filtered CSV",
+        csv_data,
+        "cascade_results.csv",
+        "text/csv",
+        key=f"csv-{export_id}",
     )
     key = st.selectbox(
         "Inspect a flow", visible["flow_id"].tolist(), key=f"inspect-{mode}"
@@ -422,6 +432,11 @@ def _recorded(reports: Path) -> None:
             samples / "real200",
             reports / "run_stats_real200.json",
         ),
+        "Compact-prompt validation trial": (
+            private / "prompt_comparison/val_compact.jsonl",
+            private / "prompt_comparison/val_compact_samples",
+            private / "prompt_comparison/val_compact_stats.json",
+        ),
         "47-flow unseen-class holdout": (
             private / "zeroday.jsonl",
             samples / "zeroday",
@@ -455,6 +470,10 @@ def _recorded(reports: Path) -> None:
         st.warning(f"Unable to open the recording. {error}")
         return
     stats = read_report(stats_path)
+    if label == "Compact-prompt validation trial":
+        st.caption(
+            "Non-test results. A local replay may serve previously generated responses from cache."
+        )
     if stats.get("total_flows") != len(records):
         stats = {}
         st.caption("In-progress recording. Only completed records are displayed.")
@@ -478,7 +497,7 @@ def _live(cfg: Config) -> None:
     processed = source == "Validation sample"
     route_pair = processed and st.checkbox(
         "Show one direct and one escalated flow",
-        help="Select validation examples by their actual p10/p05/p15 route only. This is a walkthrough.",
+        help="Select validation examples by gate decision and predicted class. This is a walkthrough.",
     )
     cap = int(
         st.number_input(
@@ -502,7 +521,7 @@ def _live(cfg: Config) -> None:
         upload = st.file_uploader("Flow CSV", type=["csv"])
         if upload is not None:
             try:
-                frame, clipped = read_upload(upload, cap)
+                frame, clipped = read_upload(upload, cap, cfg.data.dataset)
                 if clipped:
                     st.info(f"This run will score the first {cap:,} rows.")
                 with st.expander("Input preview"):
@@ -573,10 +592,25 @@ def _live(cfg: Config) -> None:
                             raise ValueError(
                                 "The sampled pool does not contain both gate decisions. Choose a standard sample."
                             )
+                        labels = [
+                            pipeline.model.labels[i]
+                            for i in probabilities.argmax(axis=1)
+                        ]
+                        normal = (
+                            pd.Series(labels, index=candidates.index)
+                            .eq("Normal")
+                            .to_numpy()
+                        )
+                        direct = (
+                            (~routed & normal) if (~routed & normal).any() else ~routed
+                        )
+                        escalated = (
+                            (routed & ~normal) if (routed & ~normal).any() else routed
+                        )
                         frame = pd.concat(
                             [
-                                candidates.loc[~routed].head(1),
-                                candidates.loc[routed].head(1),
+                                candidates.loc[direct].head(1),
+                                candidates.loc[escalated].head(1),
                             ]
                         )
                     else:

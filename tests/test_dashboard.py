@@ -78,9 +78,30 @@ def test_recorded_mode_validates_and_exports_without_an_llm(
     assert not app.exception
     assert app.selectbox[0].value == "200-flow real-model pilot"
     assert {m.label: m.value for m in app.metric}["Scored flows"] == "1"
-    assert len(app.get("download_button")) == 2
+    initial_downloads = [button.proto.id for button in app.get("download_button")]
+    (directory / "zeroday.jsonl").write_text(
+        json.dumps({**record, "flow_id": "other-record"}), encoding="utf8"
+    )
+    app.run()
+    app.selectbox[0].set_value("47-flow unseen-class holdout").run()
+    assert not app.exception
+    assert len(initial_downloads) == 2
+    assert all(
+        button.proto.id not in initial_downloads
+        for button in app.get("download_button")
+    )
     next(x for x in app.radio if x.label == "Demonstration mode").set_value(
         "Live inference"
     ).run()
     assert not app.exception
     assert app.button[0].label == "Analyze flows"
+
+
+def test_upload_uses_cicids2017_header_deduplication() -> None:
+    """Accept the documented CICFlowMeter duplicate through the real CSV path."""
+    csv = io.BytesIO(
+        b" Fwd Header Length,Flow Duration, Fwd Header Length\n10,200,10\n"
+    )
+    frame, _ = read_upload(csv, 5, "cicids2017")
+    assert frame.columns.tolist() == ["flow_id", "fwd_header_length", "flow_duration"]
+    assert frame["fwd_header_length"].tolist() == [10]

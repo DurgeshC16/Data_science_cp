@@ -15,7 +15,31 @@ from src.eval.port_ablation import paired_f1_interval
 from src.gate.gate import escalate_mask, flow_tie_scores, uncertainty_scores
 from src.pipeline.cascade import load_cascade_from_artifacts
 from src.tier1.train import _git_commit, compute_metrics
-from src.tier2.validate import Tier2Explainer
+from src.tier2.validate import Tier2Explainer, _cited_attack_ids
+
+
+def _grounding_audit(samples: list[dict], cfg: Config) -> dict:
+    """Count retrieved-evidence support among emitted IDs and warnings among accepted answers."""
+    grounded = []
+    numeric_warnings = []
+    for sample in samples:
+        parsed = sample["parsed_output"]
+        technique = parsed["attack_technique"]
+        if technique:
+            grounded.append(
+                technique["id"] in _cited_attack_ids(sample["evidence"]["passages"])
+            )
+        if not parsed["fallback_used"]:
+            numeric_warnings.append(
+                any(
+                    w.startswith("explanation_cites_feature_values_not_in_input:")
+                    for w in parsed["warnings"]
+                )
+            )
+    return {
+        "grounding_among_validated_ids": _rate(np.asarray(grounded), cfg),
+        "numeric_warning_among_accepted": _rate(np.asarray(numeric_warnings), cfg),
+    }
 
 
 def evaluate(cfg: Config, count: int) -> None:
@@ -45,7 +69,8 @@ def evaluate(cfg: Config, count: int) -> None:
         "config": cfg.model_dump(mode="json"),
         "model": cfg.llm.model,
         "variants": {
-            key: value.llm.model_dump(mode="json", exclude={"cache_path"}) for key, value in configs.items()
+            key: value.llm.model_dump(mode="json", exclude={"cache_path"})
+            for key, value in configs.items()
         },
         "sample_selection": "Seeded uniform sampling from p10 escalations, without reading labels for selection",
         "scope": "Calibration split development and validation split confirmation. Latency includes contention from the parallel frozen run. Results do not change that run.",
@@ -111,6 +136,13 @@ def evaluate(cfg: Config, count: int) -> None:
                 raise RuntimeError(
                     "No successful local generation in the prompt comparison"
                 )
+            record_path = private / f"{split}_{arm}.jsonl"
+            temporary = record_path.with_suffix(".jsonl.tmp")
+            temporary.write_text(
+                "".join(record.model_dump_json() + "\n" for record in records),
+                encoding="utf8",
+            )
+            temporary.replace(record_path)
             accept = np.asarray(
                 [not s["parsed_output"]["fallback_used"] for s in samples]
             )
@@ -139,6 +171,7 @@ def evaluate(cfg: Config, count: int) -> None:
                     ((base != truth) & (final == truth)).sum()
                 ),
                 "validated_ids": sum(r.attack_technique is not None for r in records),
+                **_grounding_audit(samples, cfg),
             }
         diff = accepted["compact"].astype(int) - accepted["original"].astype(int)
         boot = (

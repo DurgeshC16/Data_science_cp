@@ -49,7 +49,7 @@ The run used 122,436 input and 4,419 output tokens and took 596.9 seconds.
 The original and compact prompts were compared on the same eight seeded p10
 routes from each of the calibration and validation splits. Ollama received a
 JSON Schema for the compact variant. Both versions used the same model and
-strict post-generation validation.
+strict post-generation validation. [Ollama structured output documentation](https://docs.ollama.com/capabilities/structured-outputs).
 
 | Non-test split | Accepted, original | Accepted, compact | Paired gain, 95% CI | Original input tokens | Compact input tokens |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -61,7 +61,7 @@ binary alert errors and corrected none. Preserving the Tier-1 class gave
 0.6667 binary macro-F1 versus 0.3651 when Tier 2 replaced it, counting human
 review as an alert. The compact prompt improves validation acceptance on
 this small sample. The live dashboard defaults to explanation first and keeps
-the original override available for comparison. The frozen test queue retains
+the original override available for comparison. All 12 technique IDs emitted by the compact variant appeared in retrieved evidence, six per split. No accepted compact answer had a numeric-value warning (0/15). Independent mapping accuracy remains unmeasured. The frozen test queue retains
 the original version and policy. [Paired prompt comparison](prompt_comparison.json).
 
 ## E1 detection quality
@@ -146,7 +146,7 @@ The 47-flow holdout contained 36 Infiltration flows (14 escalated) and 11 Other 
 
 | Item | Status |
 | --- | --- |
-| 50 balanced escalated cases exported | see the frozen-sample measurements below when the export is complete |
+| 50 balanced escalated cases exported | Exported from 108 escalations in the first fixed 1,000 flows. [Prefix export](e7_review_export.json) |
 | Correctness / clarity / usefulness ratings | not measured |
 | Inter-rater agreement | not measured |
 

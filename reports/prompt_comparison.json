@@ -1,5 +1,5 @@
 {
-  "git_commit": "68a1a7b2a284a752d06127e3f212d338f733a148",
+  "git_commit": "0286564275beac6c58de19c0570a9bdc43d72ccc",
   "config": {
     "project_name": "cascade-xid",
     "seed": 42,
@@ -331,7 +331,20 @@
           ],
           "new_errors_from_overrides": 6,
           "errors_corrected_by_overrides": 0,
-          "validated_ids": 0
+          "validated_ids": 0,
+          "grounding_among_validated_ids": {
+            "n": 0,
+            "rate": "not measured",
+            "ci": "not measured"
+          },
+          "numeric_warning_among_accepted": {
+            "n": 1,
+            "rate": 0.0,
+            "ci": [
+              0.0,
+              0.0
+            ]
+          }
         },
         "compact": {
           "accepted": {
@@ -440,7 +453,23 @@
           ],
           "new_errors_from_overrides": 6,
           "errors_corrected_by_overrides": 0,
-          "validated_ids": 6
+          "validated_ids": 6,
+          "grounding_among_validated_ids": {
+            "n": 6,
+            "rate": 1.0,
+            "ci": [
+              1.0,
+              1.0
+            ]
+          },
+          "numeric_warning_among_accepted": {
+            "n": 7,
+            "rate": 0.0,
+            "ci": [
+              0.0,
+              0.0
+            ]
+          }
         }
       },
       "compact_minus_original_acceptance_ci": [
@@ -558,7 +587,20 @@
           ],
           "new_errors_from_overrides": 3,
           "errors_corrected_by_overrides": 0,
-          "validated_ids": 0
+          "validated_ids": 0,
+          "grounding_among_validated_ids": {
+            "n": 0,
+            "rate": "not measured",
+            "ci": "not measured"
+          },
+          "numeric_warning_among_accepted": {
+            "n": 2,
+            "rate": 0.0,
+            "ci": [
+              0.0,
+              0.0
+            ]
+          }
         },
         "compact": {
           "accepted": {
@@ -667,7 +709,23 @@
           ],
           "new_errors_from_overrides": 3,
           "errors_corrected_by_overrides": 0,
-          "validated_ids": 6
+          "validated_ids": 6,
+          "grounding_among_validated_ids": {
+            "n": 6,
+            "rate": 1.0,
+            "ci": [
+              1.0,
+              1.0
+            ]
+          },
+          "numeric_warning_among_accepted": {
+            "n": 8,
+            "rate": 0.0,
+            "ci": [
+              0.0,
+              0.0
+            ]
+          }
         }
       },
       "compact_minus_original_acceptance_ci": [
