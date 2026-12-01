@@ -208,5 +208,23 @@ Exact token-matched quality is not measured. missing observed first-call token c
 
 [E3 measurements](e3.json)
 
+### E4 on 2,000 test flows
+
+| Arm | Routed | Binary macro-F1 | 95% CI for difference from Tier 1 | Exact multiclass accuracy |
+| --- | ---: | ---: | ---: | ---: |
+| full | 1.50% | 0.9852 | -0.0202 to -0.0068 | 98.80% |
+| no_shap | 1.50% | 0.9921 | -0.0116 to -0.0009 | 99.25% |
+| no_rag | 1.50% | 0.9946 | -0.0089 to +0.0017 | 99.65% |
+| neither | 1.50% | 0.9928 | -0.0119 to -0.0000 | 99.60% |
+
+| Arm | Tier-1 errors corrected | Errors introduced |
+| --- | ---: | ---: |
+| full | 0 | 15 |
+| no_shap | 1 | 8 |
+| no_rag | 2 | 6 |
+| neither | 2 | 8 |
+
+[E4 measurements](e4.json)
+
 The blinded export contains 50 escalated cases. Human ratings are recorded separately. [E7 measurements](e7.json)
 <!-- frozen experiment measurements end -->

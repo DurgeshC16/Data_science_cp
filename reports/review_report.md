@@ -41,7 +41,7 @@ The override policy corrected 0 Tier-1 binary errors and introduced 134 on that 
 - **Full-sample detection.** completed on 2,000 flows. [E1](e1.json).
 - **Gate-profile cost and latency.** completed on 2,000 flows. [E2](e2.json).
 - **Generated routing comparison.** completed on 2,000 flows. [E3](e3.json).
-- **SHAP and retrieval ablations.** not measured in a completed run.
+- **SHAP and retrieval ablations.** completed on 2,000 flows. [E4](e4.json).
 - **Blinded case export.** completed on 2,000 flows. [E7](e7.json).
 
 ![Equal-count routing control](figures/e3_error_capture.png)

@@ -1,0 +1,1336 @@
+{
+  "experiment": "e4",
+  "git_commit": "8181c1acd69e34fe6945cc6b382250645adf5e03",
+  "config": {
+    "project_name": "cascade-xid",
+    "seed": 42,
+    "paths": {
+      "raw": "data\\raw",
+      "interim": "data\\interim",
+      "processed": "data\\processed",
+      "kb": "data\\kb",
+      "models": "models",
+      "reports": "reports",
+      "figures": "reports\\figures"
+    },
+    "data": {
+      "dataset": "cicids2017",
+      "raw_glob": "*.csv",
+      "label_column": "label",
+      "flow_id_column": null,
+      "drop_columns": [],
+      "dev_sample": null,
+      "label_map": "configs\\label_map.yaml"
+    },
+    "split": {
+      "train": 0.6,
+      "val": 0.1,
+      "calibration": 0.1,
+      "test": 0.2,
+      "stratify": true
+    },
+    "preprocess": {
+      "impute_strategy": "median",
+      "max_column_missing_fraction": 0.3,
+      "drop_constant_columns": true,
+      "drop_duplicate_rows": true,
+      "scaling": "standard",
+      "class_weighting": "balanced",
+      "identifier_patterns": [
+        "(^|_)ip(_|$)",
+        "(^|_)ips?$",
+        "(^|_)flow_id(_|$)",
+        "(^|_)timestamp(_|$)",
+        "(^|_)mac(_|$)",
+        "(^|_)address(_|$)",
+        "(^|_)src(_|$)",
+        "(^|_)dst(_|$)",
+        "(^|_)host(_|$)"
+      ],
+      "extra_identifier_columns": [],
+      "zeroday_classes": [
+        "Other",
+        "Infiltration"
+      ],
+      "zeroday_max_classes": 2
+    },
+    "tier1": {
+      "model": "xgboost",
+      "calibration": "isotonic",
+      "families": [
+        "random_forest",
+        "xgboost",
+        "mlp"
+      ],
+      "tasks": [
+        "binary",
+        "multiclass"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "n_jobs": -1,
+      "inference_n_jobs": 1,
+      "optuna": {
+        "train_sample_cap": 50000,
+        "n_trials": 20,
+        "time_budget_seconds": 600.0
+      },
+      "selection": {
+        "metric": "macro_f1",
+        "max_p95_latency_ms": 25.0,
+        "tie_breaker": "accuracy"
+      },
+      "benchmark": {
+        "latency_calls": 1000,
+        "warmup_calls": 50,
+        "batch_size": 1024,
+        "throughput_max_rows": 50000,
+        "torch_threads": 1
+      },
+      "random_forest": {
+        "n_estimators_max": 500,
+        "max_depth_max": 40,
+        "min_samples_leaf_max": 20
+      },
+      "xgboost": {
+        "n_estimators_max": 500,
+        "max_depth_max": 10,
+        "learning_rate_min": 0.01,
+        "learning_rate_max": 0.3
+      },
+      "mlp": {
+        "hidden_layer_options": [
+          [
+            64,
+            32
+          ],
+          [
+            128,
+            64
+          ],
+          [
+            128,
+            64,
+            32
+          ]
+        ],
+        "epochs": 60,
+        "batch_size": 256,
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "dropout": 0.1,
+        "patience": 8
+      }
+    },
+    "gate": {
+      "max_prob_threshold": 0.9999523936038685,
+      "entropy_threshold": 0.00052140998812787,
+      "target_escalation_rate_min": 0.05,
+      "target_escalation_rate_max": 0.15,
+      "use_calibrated_probabilities": true,
+      "calibrator_fit_split": "calibration",
+      "threshold_fit_split": "val",
+      "grid_steps": 101,
+      "entropy_base": "natural"
+    },
+    "shap": {
+      "top_k_features": 3,
+      "benchmark_calls": 100,
+      "benchmark_warmup_calls": 10,
+      "feature_dictionary_path": "configs\\feature_dictionary.yaml",
+      "attack_lookup_path": "configs\\attack_lookup.yaml"
+    },
+    "rag": {
+      "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "index_path": "models\\kb_index\\faiss.index",
+      "passages_path": "models\\kb_index\\documents.jsonl",
+      "top_k": 5,
+      "min_score": 0.0,
+      "serving_mode": "dense_unique",
+      "candidate_pool": 20,
+      "chunk_tokens": 300,
+      "overlap_tokens": 50,
+      "embedding_batch_size": 64,
+      "hybrid_alpha": 0.5,
+      "cve_path": "data\\kb\\cve_curated.csv",
+      "retrieval_eval_path": "data\\kb\\retrieval_eval.csv",
+      "retrieval_report_path": "reports\\retrieval_eval.json"
+    },
+    "llm": {
+      "backend": "ollama",
+      "base_url": "http://localhost:11434",
+      "model": "llama3.1:8b",
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "timeout_seconds": 120,
+      "require_grounded_ids": true,
+      "max_retries": 2,
+      "prompt_version": "prompt_v1",
+      "cache_path": "models\\tier2_cache.json"
+    },
+    "pipeline": {
+      "batch_size": 256,
+      "tier2_concurrency": 4,
+      "tier2_policy": "override",
+      "run_stats_path": "reports\\run_stats.json"
+    },
+    "eval": {
+      "sample_cap": 2000,
+      "always_on_sample_cap": 48,
+      "e2_single_attempt": true,
+      "e3_single_attempt": true,
+      "tier2_ablation_cap": 30,
+      "cost_matching_timeout_seconds": 60.0,
+      "calibration_bins": 15,
+      "bootstrap_resamples": 1000,
+      "confidence_level": 0.95,
+      "metrics": [
+        "accuracy",
+        "macro_f1",
+        "per_class_recall",
+        "escalation_rate",
+        "tier2_latency_ms"
+      ]
+    }
+  },
+  "evaluation_concurrency": 1,
+  "ablation_scope": {
+    "fixed_routed_subset": 30,
+    "sampling": "Seeded random subset of p10 routes. All arms retain Tier 1 on other flows."
+  },
+  "n": 2000,
+  "tier1": {
+    "accuracy": 0.999,
+    "macro_precision": 0.9971213938513984,
+    "macro_recall": 0.9998280900807976,
+    "macro_f1": 0.9984664507659297,
+    "weighted_precision": 0.9990100751215201,
+    "weighted_recall": 0.999,
+    "weighted_f1": 0.99900223217594,
+    "per_class": {
+      "Botnet/Mirai": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2
+      },
+      "BruteForce": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 7
+      },
+      "DDoS": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 101
+      },
+      "DoS": {
+        "precision": 0.9935483870967742,
+        "recall": 1.0,
+        "f1": 0.9967637540453074,
+        "support": 154
+      },
+      "Normal": {
+        "precision": 1.0,
+        "recall": 0.9987966305655837,
+        "f1": 0.9993979530403371,
+        "support": 1662
+      },
+      "PortScan/Recon": {
+        "precision": 0.9863013698630136,
+        "recall": 1.0,
+        "f1": 0.993103448275862,
+        "support": 72
+      },
+      "WebAttack": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "Botnet/Mirai",
+        "BruteForce",
+        "DDoS",
+        "DoS",
+        "Normal",
+        "PortScan/Recon",
+        "WebAttack"
+      ],
+      "matrix": [
+        [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          101,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          154,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          1660,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          72,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2
+        ]
+      ]
+    },
+    "n_samples": 2000
+  },
+  "arms": {
+    "full": {
+      "escalation": {
+        "n": 2000,
+        "rate": 0.015,
+        "ci": [
+          0.01,
+          0.02051249999999999
+        ]
+      },
+      "seconds": 5.629004200000054,
+      "batch_response_latency_ms": {
+        "mean": 687.0124384001247,
+        "p95": 1462.5223999973969,
+        "definition": "Batch processing start to ordered records ready, weighted by batch size."
+      },
+      "multiclass_exact_accuracy": {
+        "n": 2000,
+        "rate": 0.988,
+        "ci": [
+          0.983,
+          0.9925
+        ]
+      },
+      "binary": {
+        "accuracy": 0.9915,
+        "macro_precision": 0.976056338028169,
+        "macro_recall": 0.9948856799037304,
+        "macro_f1": 0.985164182321727,
+        "weighted_precision": 0.9919070422535211,
+        "weighted_recall": 0.9915,
+        "weighted_f1": 0.9915824092582484,
+        "per_class": {
+          "Normal": {
+            "precision": 1.0,
+            "recall": 0.9897713598074609,
+            "f1": 0.9948593891744784,
+            "support": 1662
+          },
+          "Attack": {
+            "precision": 0.952112676056338,
+            "recall": 1.0,
+            "f1": 0.9754689754689754,
+            "support": 338
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "Normal",
+            "Attack"
+          ],
+          "matrix": [
+            [
+              1645,
+              17
+            ],
+            [
+              0,
+              338
+            ]
+          ]
+        },
+        "n_samples": 2000
+      },
+      "binary_error_changes": {
+        "tier1_errors": 2,
+        "cascade_errors": 17,
+        "errors_corrected": 0,
+        "errors_introduced": 15
+      },
+      "multiclass_error_changes": {
+        "tier1_errors": 2,
+        "cascade_errors": 24,
+        "errors_corrected": 0,
+        "errors_introduced": 22
+      },
+      "binary_f1_difference_vs_tier1_ci": [
+        -0.02021175449112214,
+        -0.006834042378144537
+      ],
+      "actual_calls": 0,
+      "tokens": {
+        "prompt": 0,
+        "output": 0
+      },
+      "fallbacks": 24,
+      "cache_hits": 30,
+      "monetary_cost": "not measured",
+      "multiclass": {
+        "Botnet/Mirai": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 2.0
+        },
+        "BruteForce": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 7.0
+        },
+        "DDoS": {
+          "precision": 1.0,
+          "recall": 0.9900990099009901,
+          "f1-score": 0.9950248756218906,
+          "support": 101.0
+        },
+        "DoS": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 154.0
+        },
+        "Normal": {
+          "precision": 1.0,
+          "recall": 0.9897713598074609,
+          "f1-score": 0.9948593891744784,
+          "support": 1662.0
+        },
+        "PortScan/Recon": {
+          "precision": 1.0,
+          "recall": 0.9166666666666666,
+          "f1-score": 0.9565217391304348,
+          "support": 72.0
+        },
+        "WebAttack": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 2.0
+        },
+        "micro avg": {
+          "precision": 1.0,
+          "recall": 0.988,
+          "f1-score": 0.993963782696177,
+          "support": 2000.0
+        },
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 0.9852195766250168,
+          "f1-score": 0.9923437148466862,
+          "support": 2000.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 0.988,
+          "f1-score": 0.9939116912315926,
+          "support": 2000.0
+        }
+      },
+      "multiclass_f1_difference_vs_tier1_ci": [
+        -0.012154779334694435,
+        -0.0007204524421702288
+      ],
+      "original_tokens": {
+        "prompt_tokens": 242584,
+        "output_tokens": 8559
+      },
+      "original_attempts": 78,
+      "retry_rate": {
+        "n": 30,
+        "rate": 0.8,
+        "ci": [
+          0.6333333333333333,
+          0.9333333333333333
+        ]
+      },
+      "first_json_object_rate": {
+        "n": 30,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      },
+      "fallback_rate": {
+        "n": 30,
+        "rate": 0.8,
+        "ci": [
+          0.6333333333333333,
+          0.9333333333333333
+        ]
+      },
+      "original_call_latency_p95_ms": 26687.42114499654,
+      "per_1000_original_tokens": 125571.5,
+      "no_validator_ungrounded_among_non_null_first_ids": {
+        "n": 21,
+        "rate": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "validated_grounding_among_emitted_ids": {
+        "n": 0,
+        "rate": "not measured",
+        "ci": "not measured"
+      },
+      "no_validator_binary": {
+        "accuracy": 0.993,
+        "macro_precision": 0.9801136363636364,
+        "macro_recall": 0.9957882069795427,
+        "macro_f1": 0.9877402688383905,
+        "weighted_precision": 0.9932784090909091,
+        "weighted_recall": 0.993,
+        "weighted_f1": 0.9930562108673759,
+        "per_class": {
+          "Normal": {
+            "precision": 1.0,
+            "recall": 0.9915764139590855,
+            "f1": 0.9957703927492447,
+            "support": 1662
+          },
+          "Attack": {
+            "precision": 0.9602272727272727,
+            "recall": 1.0,
+            "f1": 0.9797101449275363,
+            "support": 338
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "Normal",
+            "Attack"
+          ],
+          "matrix": [
+            [
+              1648,
+              14
+            ],
+            [
+              0,
+              338
+            ]
+          ]
+        },
+        "n_samples": 2000
+      },
+      "validated_minus_unvalidated_binary_macro_f1_ci": [
+        -0.005920707044073177,
+        0.0
+      ],
+      "human_reviewed_attack_accuracy": "not measured",
+      "no_validator_first_response_has_usable_verdict": {
+        "n": 30,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "no_shap": {
+      "escalation": {
+        "n": 2000,
+        "rate": 0.015,
+        "ci": [
+          0.01,
+          0.02051249999999999
+        ]
+      },
+      "seconds": 964.0068640999998,
+      "batch_response_latency_ms": {
+        "mean": 120165.99927919974,
+        "p95": 237876.3739999995,
+        "definition": "Batch processing start to ordered records ready, weighted by batch size."
+      },
+      "multiclass_exact_accuracy": {
+        "n": 2000,
+        "rate": 0.9925,
+        "ci": [
+          0.9885,
+          0.996
+        ]
+      },
+      "binary": {
+        "accuracy": 0.9955,
+        "macro_precision": 0.988103682297824,
+        "macro_recall": 0.9961139711903388,
+        "macro_f1": 0.9920547726318698,
+        "weighted_precision": 0.9955790446166646,
+        "weighted_recall": 0.9955,
+        "weighted_f1": 0.9955183117627766,
+        "per_class": {
+          "Normal": {
+            "precision": 0.9993957703927493,
+            "recall": 0.9951865222623345,
+            "f1": 0.9972867048537835,
+            "support": 1662
+          },
+          "Attack": {
+            "precision": 0.9768115942028985,
+            "recall": 0.9970414201183432,
+            "f1": 0.9868228404099562,
+            "support": 338
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "Normal",
+            "Attack"
+          ],
+          "matrix": [
+            [
+              1654,
+              8
+            ],
+            [
+              1,
+              337
+            ]
+          ]
+        },
+        "n_samples": 2000
+      },
+      "binary_error_changes": {
+        "tier1_errors": 2,
+        "cascade_errors": 9,
+        "errors_corrected": 1,
+        "errors_introduced": 8
+      },
+      "multiclass_error_changes": {
+        "tier1_errors": 2,
+        "cascade_errors": 15,
+        "errors_corrected": 1,
+        "errors_introduced": 14
+      },
+      "binary_f1_difference_vs_tier1_ci": [
+        -0.01164298784548545,
+        -0.0009171982939377655
+      ],
+      "actual_calls": 58,
+      "tokens": {
+        "prompt": 150807,
+        "output": 5689
+      },
+      "fallbacks": 14,
+      "cache_hits": 0,
+      "monetary_cost": "not measured",
+      "multiclass": {
+        "Botnet/Mirai": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 2.0
+        },
+        "BruteForce": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 7.0
+        },
+        "DDoS": {
+          "precision": 1.0,
+          "recall": 0.9900990099009901,
+          "f1-score": 0.9950248756218906,
+          "support": 101.0
+        },
+        "DoS": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 154.0
+        },
+        "Normal": {
+          "precision": 0.9993957703927493,
+          "recall": 0.9951865222623345,
+          "f1-score": 0.9972867048537836,
+          "support": 1662.0
+        },
+        "PortScan/Recon": {
+          "precision": 1.0,
+          "recall": 0.9166666666666666,
+          "f1-score": 0.9565217391304348,
+          "support": 72.0
+        },
+        "WebAttack": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 2.0
+        },
+        "micro avg": {
+          "precision": 0.999496475327291,
+          "recall": 0.9925,
+          "f1-score": 0.9959859508278976,
+          "support": 2000.0
+        },
+        "macro avg": {
+          "precision": 0.9999136814846785,
+          "recall": 0.9859931712614273,
+          "f1-score": 0.992690474229444,
+          "support": 2000.0
+        },
+        "weighted avg": {
+          "precision": 0.9994978851963747,
+          "recall": 0.9925,
+          "f1-score": 0.9959287905610952,
+          "support": 2000.0
+        }
+      },
+      "multiclass_f1_difference_vs_tier1_ci": [
+        -0.012145181091508663,
+        -0.0004879462447259194
+      ],
+      "original_tokens": {
+        "prompt_tokens": 150807,
+        "output_tokens": 5689
+      },
+      "original_attempts": 58,
+      "retry_rate": {
+        "n": 30,
+        "rate": 0.4666666666666667,
+        "ci": [
+          0.3,
+          0.6341666666666659
+        ]
+      },
+      "first_json_object_rate": {
+        "n": 30,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      },
+      "fallback_rate": {
+        "n": 30,
+        "rate": 0.4666666666666667,
+        "ci": [
+          0.3,
+          0.6341666666666659
+        ]
+      },
+      "original_call_latency_p95_ms": 23413.135450000664,
+      "per_1000_original_tokens": 78248.0,
+      "no_validator_ungrounded_among_non_null_first_ids": {
+        "n": 4,
+        "rate": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "validated_grounding_among_emitted_ids": {
+        "n": 0,
+        "rate": "not measured",
+        "ci": "not measured"
+      },
+      "no_validator_binary": {
+        "accuracy": 0.9965,
+        "macro_precision": 0.9955134238716328,
+        "macro_recall": 0.9920018655786498,
+        "macro_f1": 0.9937474068486439,
+        "weighted_precision": 0.9964955492806239,
+        "weighted_recall": 0.9965,
+        "weighted_f1": 0.9964937771066661,
+        "per_class": {
+          "Normal": {
+            "precision": 0.996996996996997,
+            "recall": 0.9987966305655837,
+            "f1": 0.9978960024045688,
+            "support": 1662
+          },
+          "Attack": {
+            "precision": 0.9940298507462687,
+            "recall": 0.985207100591716,
+            "f1": 0.9895988112927193,
+            "support": 338
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "Normal",
+            "Attack"
+          ],
+          "matrix": [
+            [
+              1660,
+              2
+            ],
+            [
+              5,
+              333
+            ]
+          ]
+        },
+        "n_samples": 2000
+      },
+      "validated_minus_unvalidated_binary_macro_f1_ci": [
+        -0.007001310170832204,
+        0.0037070063686868793
+      ],
+      "human_reviewed_attack_accuracy": "not measured",
+      "no_validator_first_response_has_usable_verdict": {
+        "n": 30,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "no_rag": {
+      "escalation": {
+        "n": 2000,
+        "rate": 0.015,
+        "ci": [
+          0.01,
+          0.02051249999999999
+        ]
+      },
+      "seconds": 487.9336394999991,
+      "batch_response_latency_ms": {
+        "mean": 61035.36126960042,
+        "p95": 121970.86620000118,
+        "definition": "Batch processing start to ordered records ready, weighted by batch size."
+      },
+      "multiclass_exact_accuracy": {
+        "n": 2000,
+        "rate": 0.9965,
+        "ci": [
+          0.9935,
+          0.999
+        ]
+      },
+      "binary": {
+        "accuracy": 0.997,
+        "macro_precision": 0.9982014388489209,
+        "macro_recall": 0.9911242603550297,
+        "macro_f1": 0.9946214871588006,
+        "weighted_precision": 0.9970107913669065,
+        "weighted_recall": 0.997,
+        "weighted_f1": 0.9969892698668819,
+        "per_class": {
+          "Normal": {
+            "precision": 0.9964028776978417,
+            "recall": 1.0,
+            "f1": 0.9981981981981982,
+            "support": 1662
+          },
+          "Attack": {
+            "precision": 1.0,
+            "recall": 0.9822485207100592,
+            "f1": 0.9910447761194029,
+            "support": 338
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "Normal",
+            "Attack"
+          ],
+          "matrix": [
+            [
+              1662,
+              0
+            ],
+            [
+              6,
+              332
+            ]
+          ]
+        },
+        "n_samples": 2000
+      },
+      "binary_error_changes": {
+        "tier1_errors": 2,
+        "cascade_errors": 6,
+        "errors_corrected": 2,
+        "errors_introduced": 6
+      },
+      "multiclass_error_changes": {
+        "tier1_errors": 2,
+        "cascade_errors": 7,
+        "errors_corrected": 2,
+        "errors_introduced": 7
+      },
+      "binary_f1_difference_vs_tier1_ci": [
+        -0.00894385441466679,
+        0.00171464259420645
+      ],
+      "actual_calls": 33,
+      "tokens": {
+        "prompt": 38897,
+        "output": 3687
+      },
+      "fallbacks": 1,
+      "cache_hits": 0,
+      "monetary_cost": "not measured",
+      "multiclass": {
+        "Botnet/Mirai": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 2.0
+        },
+        "BruteForce": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 7.0
+        },
+        "DDoS": {
+          "precision": 1.0,
+          "recall": 0.9900990099009901,
+          "f1-score": 0.9950248756218906,
+          "support": 101.0
+        },
+        "DoS": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 154.0
+        },
+        "Normal": {
+          "precision": 0.9964028776978417,
+          "recall": 1.0,
+          "f1-score": 0.9981981981981982,
+          "support": 1662.0
+        },
+        "PortScan/Recon": {
+          "precision": 1.0,
+          "recall": 0.9166666666666666,
+          "f1-score": 0.9565217391304348,
+          "support": 72.0
+        },
+        "WebAttack": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 2.0
+        },
+        "micro avg": {
+          "precision": 0.9969984992496248,
+          "recall": 0.9965,
+          "f1-score": 0.9967491872968242,
+          "support": 2000.0
+        },
+        "macro avg": {
+          "precision": 0.9994861253854059,
+          "recall": 0.9866808109382367,
+          "f1-score": 0.9928206875643604,
+          "support": 2000.0
+        },
+        "weighted avg": {
+          "precision": 0.9970107913669065,
+          "recall": 0.9965,
+          "f1-score": 0.9966862415303037,
+          "support": 2000.0
+        }
+      },
+      "multiclass_f1_difference_vs_tier1_ci": [
+        -0.012143139201503518,
+        -0.0003557304143296338
+      ],
+      "original_tokens": {
+        "prompt_tokens": 38897,
+        "output_tokens": 3687
+      },
+      "original_attempts": 33,
+      "retry_rate": {
+        "n": 30,
+        "rate": 0.06666666666666667,
+        "ci": [
+          0.0,
+          0.16666666666666666
+        ]
+      },
+      "first_json_object_rate": {
+        "n": 30,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      },
+      "fallback_rate": {
+        "n": 30,
+        "rate": 0.03333333333333333,
+        "ci": [
+          0.0,
+          0.1
+        ]
+      },
+      "original_call_latency_p95_ms": 20225.29876000044,
+      "per_1000_original_tokens": 21292.0,
+      "no_validator_ungrounded_among_non_null_first_ids": {
+        "n": 0,
+        "rate": "not measured",
+        "ci": "not measured"
+      },
+      "validated_grounding_among_emitted_ids": {
+        "n": 0,
+        "rate": "not measured",
+        "ci": "not measured"
+      },
+      "no_validator_binary": {
+        "accuracy": 0.9965,
+        "macro_precision": 0.9979029358897543,
+        "macro_recall": 0.9896449704142012,
+        "macro_f1": 0.9937175753969483,
+        "weighted_precision": 0.9965146794487716,
+        "weighted_recall": 0.9965,
+        "weighted_f1": 0.9964853666624933,
+        "per_class": {
+          "Normal": {
+            "precision": 0.9958058717795086,
+            "recall": 1.0,
+            "f1": 0.9978985289702792,
+            "support": 1662
+          },
+          "Attack": {
+            "precision": 1.0,
+            "recall": 0.9792899408284024,
+            "f1": 0.9895366218236173,
+            "support": 338
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "Normal",
+            "Attack"
+          ],
+          "matrix": [
+            [
+              1662,
+              0
+            ],
+            [
+              7,
+              331
+            ]
+          ]
+        },
+        "n_samples": 2000
+      },
+      "validated_minus_unvalidated_binary_macro_f1_ci": [
+        0.0,
+        0.0028589478345825148
+      ],
+      "human_reviewed_attack_accuracy": "not measured",
+      "no_validator_first_response_has_usable_verdict": {
+        "n": 30,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "neither": {
+      "escalation": {
+        "n": 2000,
+        "rate": 0.015,
+        "ci": [
+          0.01,
+          0.02051249999999999
+        ]
+      },
+      "seconds": 471.17462389999855,
+      "batch_response_latency_ms": {
+        "mean": 59034.055072000076,
+        "p95": 157586.09699999943,
+        "definition": "Batch processing start to ordered records ready, weighted by batch size."
+      },
+      "multiclass_exact_accuracy": {
+        "n": 2000,
+        "rate": 0.996,
+        "ci": [
+          0.993,
+          0.9985
+        ]
+      },
+      "binary": {
+        "accuracy": 0.996,
+        "macro_precision": 0.9963956545606888,
+        "macro_recall": 0.989344128055597,
+        "macro_f1": 0.9928286495450674,
+        "weighted_precision": 0.9960035537834793,
+        "weighted_recall": 0.996,
+        "weighted_f1": 0.9959856931558423,
+        "per_class": {
+          "Normal": {
+            "precision": 0.9958033573141487,
+            "recall": 0.9993983152827918,
+            "f1": 0.9975975975975976,
+            "support": 1662
+          },
+          "Attack": {
+            "precision": 0.9969879518072289,
+            "recall": 0.9792899408284024,
+            "f1": 0.9880597014925373,
+            "support": 338
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "Normal",
+            "Attack"
+          ],
+          "matrix": [
+            [
+              1661,
+              1
+            ],
+            [
+              7,
+              331
+            ]
+          ]
+        },
+        "n_samples": 2000
+      },
+      "binary_error_changes": {
+        "tier1_errors": 2,
+        "cascade_errors": 8,
+        "errors_corrected": 2,
+        "errors_introduced": 8
+      },
+      "multiclass_error_changes": {
+        "tier1_errors": 2,
+        "cascade_errors": 8,
+        "errors_corrected": 2,
+        "errors_introduced": 8
+      },
+      "binary_f1_difference_vs_tier1_ci": [
+        -0.011896391589828166,
+        -3.9144843489230546e-05
+      ],
+      "actual_calls": 34,
+      "tokens": {
+        "prompt": 32623,
+        "output": 3455
+      },
+      "fallbacks": 1,
+      "cache_hits": 0,
+      "monetary_cost": "not measured",
+      "multiclass": {
+        "Botnet/Mirai": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 2.0
+        },
+        "BruteForce": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 7.0
+        },
+        "DDoS": {
+          "precision": 1.0,
+          "recall": 0.9900990099009901,
+          "f1-score": 0.9950248756218906,
+          "support": 101.0
+        },
+        "DoS": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 154.0
+        },
+        "Normal": {
+          "precision": 0.9958033573141487,
+          "recall": 0.9993983152827918,
+          "f1-score": 0.9975975975975976,
+          "support": 1662.0
+        },
+        "PortScan/Recon": {
+          "precision": 1.0,
+          "recall": 0.9166666666666666,
+          "f1-score": 0.9565217391304348,
+          "support": 72.0
+        },
+        "WebAttack": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 2.0
+        },
+        "micro avg": {
+          "precision": 0.9964982491245623,
+          "recall": 0.996,
+          "f1-score": 0.9962490622655664,
+          "support": 2000.0
+        },
+        "macro avg": {
+          "precision": 0.999400479616307,
+          "recall": 0.9865948559786356,
+          "f1-score": 0.9927348874785604,
+          "support": 2000.0
+        },
+        "weighted avg": {
+          "precision": 0.9965125899280576,
+          "recall": 0.996,
+          "f1-score": 0.9961871424312047,
+          "support": 2000.0
+        }
+      },
+      "multiclass_f1_difference_vs_tier1_ci": [
+        -0.011518956730383507,
+        -0.00014481159610477416
+      ],
+      "original_tokens": {
+        "prompt_tokens": 32623,
+        "output_tokens": 3455
+      },
+      "original_attempts": 34,
+      "retry_rate": {
+        "n": 30,
+        "rate": 0.06666666666666667,
+        "ci": [
+          0.0,
+          0.16666666666666666
+        ]
+      },
+      "first_json_object_rate": {
+        "n": 30,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      },
+      "fallback_rate": {
+        "n": 30,
+        "rate": 0.03333333333333333,
+        "ci": [
+          0.0,
+          0.1
+        ]
+      },
+      "original_call_latency_p95_ms": 18763.3661350006,
+      "per_1000_original_tokens": 18039.0,
+      "no_validator_ungrounded_among_non_null_first_ids": {
+        "n": 0,
+        "rate": "not measured",
+        "ci": "not measured"
+      },
+      "validated_grounding_among_emitted_ids": {
+        "n": 0,
+        "rate": "not measured",
+        "ci": "not measured"
+      },
+      "no_validator_binary": {
+        "accuracy": 0.9965,
+        "macro_precision": 0.9979029358897543,
+        "macro_recall": 0.9896449704142012,
+        "macro_f1": 0.9937175753969483,
+        "weighted_precision": 0.9965146794487716,
+        "weighted_recall": 0.9965,
+        "weighted_f1": 0.9964853666624933,
+        "per_class": {
+          "Normal": {
+            "precision": 0.9958058717795086,
+            "recall": 1.0,
+            "f1": 0.9978985289702792,
+            "support": 1662
+          },
+          "Attack": {
+            "precision": 1.0,
+            "recall": 0.9792899408284024,
+            "f1": 0.9895366218236173,
+            "support": 338
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "Normal",
+            "Attack"
+          ],
+          "matrix": [
+            [
+              1662,
+              0
+            ],
+            [
+              7,
+              331
+            ]
+          ]
+        },
+        "n_samples": 2000
+      },
+      "validated_minus_unvalidated_binary_macro_f1_ci": [
+        -0.0028449353538607747,
+        0.0
+      ],
+      "human_reviewed_attack_accuracy": "not measured",
+      "no_validator_first_response_has_usable_verdict": {
+        "n": 30,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "status": "complete"
+}

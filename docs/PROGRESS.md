@@ -1594,3 +1594,19 @@ documentation for all objectives.
 ### Verification
 - make test passed with 195 tests and make lint passed. The regression suite checks percentile equivalence and validated package round trips.
 - Edge exported five genuine cases with three saved SHAP sets. Reimported the file at mobile width on an isolated server using empty report and model paths and an unreachable Ollama endpoint. The app rejected a malformed package. Live Edge verification passed for the two-flow walkthrough, real Ollama, navigation, JSON export, invalid CSV and genuine CICIDS2017 upload after the memory fix.
+
+## E4 frozen evaluation (2026-12-01)
+
+### Done
+- Evaluated the study on 2000 frozen flows. Evidence in reports/e4.json and reports/results.md.
+### Decisions
+- Human review counts as a binary alert and a multiclass abstention. Original tokens and resumed timings describe different aspects of resource use.
+### Metrics
+- full macro-F1 0.985164182321727. Paired difference from Tier 1 (bootstrap 95% CI -0.02021175449112214 to -0.006834042378144537).
+- no_shap macro-F1 0.9920547726318698. Paired difference from Tier 1 (bootstrap 95% CI -0.01164298784548545 to -0.0009171982939377655).
+- no_rag macro-F1 0.9946214871588006. Paired difference from Tier 1 (bootstrap 95% CI -0.00894385441466679 to 0.00171464259420645).
+- neither macro-F1 0.9928286495450674. Paired difference from Tier 1 (bootstrap 95% CI -0.011896391589828166 to -3.91448434892305E-05).
+### Open issues
+- Independent human review remains outstanding. Monetary prices are unavailable.
+### Verification
+- make e4, make experiment-summary, make experiment-figures, make test and make lint.
