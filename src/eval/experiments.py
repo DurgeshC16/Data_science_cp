@@ -23,7 +23,7 @@ from src.gate.gate import (
 )
 from src.pipeline.cascade import load_cascade_from_artifacts, select_gate_thresholds
 from src.tier1.train import _git_commit, compute_metrics
-from src.tier2.validate import _ATTACK_IN_TEXT_RE, _cited_attack_ids
+from src.tier2.validate import Tier2Explainer, _ATTACK_IN_TEXT_RE, _cited_attack_ids
 
 
 def _sample(config: Config, split: str) -> pd.DataFrame:
@@ -118,9 +118,19 @@ def evaluate(experiment: str, cfg: Config) -> None:
             persist()
             return
 
-    pipeline = load_cascade_from_artifacts(
-        cfg.data.dataset, "p10", config=cfg, tier2_concurrency=1
+    runtime = cfg
+    one_attempt = {"e2": cfg.eval.e2_single_attempt, "e3": cfg.eval.e3_single_attempt}.get(
+        experiment, False
     )
+    if one_attempt:
+        runtime = cfg.model_copy(deep=True)
+        runtime.llm.max_retries = 0
+        result["execution_llm_config"] = runtime.llm.model_dump(mode="json")
+    pipeline = load_cascade_from_artifacts(
+        cfg.data.dataset, "p10", config=runtime, tier2_concurrency=1
+    )
+    if one_attempt:
+        pipeline.tier2_explainer = Tier2Explainer(config=runtime, replay_first=True)
     result["evaluation_concurrency"] = pipeline.tier2_concurrency
     pipeline.processed_input = True
     frozen = private / "frozen_sample.parquet"
@@ -187,7 +197,9 @@ def evaluate(experiment: str, cfg: Config) -> None:
                 draws, [tail, 1 - tail]
             ).tolist()
         result["cost_protocol"] = (
-            "Equal count of escalated flows. Actual attempts, tokens and time are reported per arm."
+            "Equal escalation counts and one backend attempt per routed flow. Compatible original first attempts are replayed. Input and output token matching is reported separately."
+            if one_attempt
+            else "Equal count of escalated flows. Actual attempts, tokens and time are reported per arm."
         )
     if experiment == "e4":
         cap = cfg.eval.tier2_ablation_cap

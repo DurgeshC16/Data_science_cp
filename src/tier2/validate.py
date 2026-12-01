@@ -10,7 +10,7 @@ import tempfile
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, Sequence
+from typing import Any, Callable, Literal, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -329,6 +329,8 @@ class Tier2Explainer:
         backend: LLMBackend | None = None,
         config: Config | None = None,
         cache_path: Path | None = None,
+        *,
+        replay_first: bool = False,
     ) -> None:
         """Initialize a backend and persistent result cache.
 
@@ -336,8 +338,12 @@ class Tier2Explainer:
             backend: chosen LLM backend; defaults to configured Ollama.
             config: project config; defaults to the repository config.
             cache_path: optional cache path override for tests.
+            replay_first: reconstruct a one-attempt run from compatible cached generations.
         """
         self.config = config or load_config()
+        if replay_first and self.config.llm.max_retries != 0:
+            raise ValueError("First-response replay requires a one-attempt policy")
+        self.replay_first = replay_first
         if backend is not None:
             self.backend = backend
         elif self.config.llm.backend == "ollama":
@@ -385,6 +391,35 @@ class Tier2Explainer:
             finally:
                 if temporary is not None and temporary.exists():
                     temporary.unlink()
+
+    def _cached_first(
+        self,
+        cache: dict[str, Any],
+        context: dict[str, Any],
+        prompt_version: str,
+        cache_key: str,
+        parse: Callable[[str], dict[str, Any]],
+    ) -> Tier2Run | None:
+        """Recover the original first attempt from a matching retry-enabled entry."""
+        for retries in (2, 1):
+            key = make_cache_key(
+                {**context, "max_retries": retries}, prompt_version, self.backend.model_name
+            )
+            candidate = cache.get(key)
+            if not candidate or not candidate["call_metrics"]:
+                continue
+            metric = candidate["call_metrics"][0]
+            original = candidate["raw_outputs"][:1] if not metric.get("error") else []
+            try:
+                parsed = parse(original[0]) if original else _fallback_output(
+                    context["verdict"], prompt_version, metric.get("error") or "No first response saved"
+                )
+            except ValueError as error:
+                parsed = _fallback_output(
+                    context["verdict"], prompt_version, f"{type(error).__name__}: {error}"
+                )
+            return Tier2Run(original, parsed, self.backend.model_name, 1, [metric], cache_key, True)
+        return None
 
     def explain(
         self,
@@ -443,6 +478,23 @@ class Tier2Explainer:
             if known_techniques is not None
             else load_attack_technique_names(self.config)
         )
+        def parse(raw: str) -> dict[str, Any]:
+            return validate_answer(
+                raw,
+                flow=flow,
+                shap_features=shap_features,
+                passages=passages,
+                tier1_verdict=tier1_verdict,
+                known_techniques=techniques,
+                require_grounded_ids=self.config.llm.require_grounded_ids,
+                prompt_version=prompt_version,
+            ).model_dump(mode="json")
+
+        if self.replay_first:
+            original = self._cached_first(cache, context, prompt_version, cache_key, parse)
+            if original is not None:
+                return original
+
         raw_outputs: list[str] = []
         call_metrics: list[dict[str, Any]] = []
         parsed_output: dict[str, Any] | None = None
@@ -462,16 +514,7 @@ class Tier2Explainer:
                         "latency_ms": response.latency_ms,
                     }
                 )
-                parsed_output = validate_answer(
-                    response.text,
-                    flow=flow,
-                    shap_features=shap_features,
-                    passages=passages,
-                    tier1_verdict=tier1_verdict,
-                    known_techniques=techniques,
-                    require_grounded_ids=self.config.llm.require_grounded_ids,
-                    prompt_version=prompt_version,
-                ).model_dump(mode="json")
+                parsed_output = parse(response.text)
                 break
             except Exception as error:  # backend/JSON/schema checks are untrusted boundaries
                 last_error = f"{type(error).__name__}: {error}"

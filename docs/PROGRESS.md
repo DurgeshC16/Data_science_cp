@@ -1486,3 +1486,16 @@ documentation for all objectives.
 - Fresh dependency installation, refitting from raw data and reproducing all LLM generations independently were not measured.
 ### Verification
 - From a clean checkout run python -m pytest, python -m ruff check src tests app, python -m src.eval.review_report, and git diff --exit-code -- reports/review_report.md.
+
+## Equal-attempt resource protocol for E2 and E3 (2026-12-01)
+
+### Done
+- Set a one-attempt limit uniformly across E2 gate profiles and across E3 routing policies. Added replay of matching first responses from the existing cache. Replays revalidate the first response and preserve its original telemetry.
+### Decisions
+- Keep the frozen F and E1 override runs on the original retry policy. E2 and E3 record their one-attempt execution config. E3 compares the same count of escalations and backend-attempt budgets, with a separate exact input/output-token replay comparison.
+### Metrics
+- The E2 and E3 generated results are not measured yet. Existing error-capture evidence and all original served-policy studies are unchanged.
+### Open issues
+- The new run still needs fresh responses for uncached flows. No monetary rate has been supplied.
+### Verification
+- make lint and make test passed (192 tests), including first-response replay coverage where the first rejection is followed by a successful retry. Restarted the existing Streamlit process after extending the config schema.

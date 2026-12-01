@@ -204,3 +204,23 @@ def test_compact_prompt_uses_configured_version_and_keeps_grounding(tmp_path: Pa
     prompt = build_prompt(FLOW, SHAP, PASSAGES, "prompt_v2", TIER1)
     assert "Tier-1 class: Attack" in prompt
     assert "Network Denial of Service" in prompt
+
+
+def test_one_attempt_replay_keeps_first_rejection_instead_of_later_success(tmp_path: Path) -> None:
+    """Replaying old retries must use the original first response and original cost."""
+    config = load_config()
+    path = tmp_path / "cache.json"
+    original_backend = MockBackend(["invalid", _valid_response()])
+    original = Tier2Explainer(original_backend, config, path)
+    admitted = original.explain(FLOW, SHAP, PASSAGES, TIER1, known_techniques=KNOWN)
+    assert admitted.attempts == 2 and not admitted.parsed_output["fallback_used"]
+
+    config.llm.max_retries = 0
+    backend = MockBackend([])
+    one_attempt = Tier2Explainer(backend, config, path, replay_first=True)
+    replay = one_attempt.explain(FLOW, SHAP, PASSAGES, TIER1, known_techniques=KNOWN)
+    assert replay.cache_hit and not backend.calls
+    assert replay.attempts == 1
+    assert replay.call_metrics == admitted.call_metrics[:1]
+    assert replay.raw_outputs == ["invalid"]
+    assert replay.parsed_output["fallback_used"]

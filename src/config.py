@@ -342,6 +342,8 @@ class EvalConfig(BaseModel):
 
     sample_cap: int = Field(default=2000, gt=0)
     always_on_sample_cap: int = Field(default=200, gt=0)
+    e2_single_attempt: bool = False
+    e3_single_attempt: bool = False
     tier2_ablation_cap: int | None = Field(default=None, gt=0)
     cost_matching_timeout_seconds: float = Field(default=60, gt=0)
     #: Bins used for the expected-calibration-error and reliability diagrams.

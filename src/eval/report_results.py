@@ -30,6 +30,11 @@ def render(cfg: Config) -> None:
             continue
         lines = [f"### {name.upper()} on {n:,} test flows", ""]
         if name == "e2":
+            execution = report.get("execution_llm_config", {})
+            if execution.get("max_retries") == 0:
+                lines.extend(
+                    ["Every profile used one generation attempt per escalation.", ""]
+                )
             lines.extend(
                 [
                     "| Gate | Escalated | Input + output tokens per 1,000 flows | Mean / p95 batch response time (s) | Cache hits |",

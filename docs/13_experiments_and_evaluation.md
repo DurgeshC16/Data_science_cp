@@ -51,10 +51,19 @@ Likely Benign maps to Normal. Likely Malicious retains the original attack
 family when the detector proposed one. Needs Human Review flags the flow for
 binary triage and counts as an abstention for exact multiclass agreement.
 
-E3 compares the same flows with identical counts of escalations. Its
-single-attempt analysis replays the first observed response for each route.
-Each policy gets one attempt per escalation. Input/output tokens and time can
-differ, so these costs are reported separately.
+E2 uses one attempt per routed flow for every gate profile when
+`eval.e2_single_attempt` is enabled. Live latency includes replays when
+compatible first attempts exist. The report provides a separate sequential
+estimate that adds the original measured call duration for cache hits.
+
+E3 compares the same flows at an identical escalation count. With
+`eval.e3_single_attempt` enabled, each policy gets one attempt per routed
+flow. The runner revalidates compatible first responses recovered from the
+original cache and generates missing responses under the same configuration.
+A rejection triggers the same human-review fallback in both arms. The
+always-on subsample uses this attempt cap as well. The report includes
+measured input and output tokens separately. A secondary analysis matches
+route count, input tokens and output tokens exactly where feasible.
 
 For E7, two raters independently fill in their assigned CSV under
 `reports/private_runs/e7/`. Score each dimension from 1 through 5.
