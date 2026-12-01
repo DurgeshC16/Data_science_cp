@@ -14,6 +14,7 @@ from sklearn.metrics import classification_report
 from sklearn.model_selection import train_test_split
 
 from src.config import Config, DEFAULT_CONFIG_PATH, PROJECT_ROOT, load_config
+from src.eval.outcomes import paired_errors
 from src.eval.port_ablation import paired_f1_interval
 from src.gate.gate import (
     escalate_mask,
@@ -254,6 +255,8 @@ def evaluate(experiment: str, cfg: Config) -> None:
             "batch_response_latency_ms": stats.get("batch_response_latency_ms"),
             "multiclass_exact_accuracy": _rate(final == truth, cfg),
             "binary": compute_metrics(binary_truth, binary, ["Normal", "Attack"]),
+            "binary_error_changes": paired_errors(binary_truth, pred_base, binary),
+            "multiclass_error_changes": paired_errors(truth, initial, final),
             "binary_f1_difference_vs_tier1_ci": paired_f1_interval(
                 binary_truth, binary, pred_base, ["Normal", "Attack"], cfg
             ),

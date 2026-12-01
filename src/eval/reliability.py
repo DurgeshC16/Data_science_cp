@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.metrics import f1_score
+from src.eval.outcomes import paired_errors
 from src.eval.port_ablation import paired_f1_interval
 from src.config import Config, DEFAULT_CONFIG_PATH, load_config
 from src.schema import OutputRecord
@@ -148,6 +149,7 @@ def audit(
         observed = sorted(set(truth))
         tasks[task] = {
             "classes_present_in_sample": observed,
+            "error_changes": paired_errors(truth, base, final),
             "tier1_accuracy": rate(list(map(bool, base == truth))),
             "cascade_accuracy": rate(list(map(bool, final == truth))),
             "tier1_macro_f1": float(

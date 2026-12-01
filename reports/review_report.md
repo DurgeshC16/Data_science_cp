@@ -10,6 +10,8 @@ The calibrated p10 gate escalated **9.97%** (95% CI 9.89% to 10.05%). It capture
 
 The real-model run on **200** flows recorded **13/14** fallbacks, **40** attempts, 122,436 input tokens and 4,419 output tokens. Counting review as an alert, binary macro-F1 was 1.0000 for Tier 1 and 0.9350 with overrides (paired change 95% CI -0.1137 to -0.0269). [Real-generation audit](tier2_reliability.json).
 
+The override policy corrected 0 Tier-1 binary errors and introduced 8 on that run. [Real-generation audit](tier2_reliability.json).
+
 ## Benchmark comparison
 
 | Task | Model | Accuracy | Macro P | Macro R | Macro-F1 mean ± SD | Validation-row p95 latency |

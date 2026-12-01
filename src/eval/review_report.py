@@ -71,6 +71,12 @@ def render(cfg: Config) -> None:
         "| Task | Model | Accuracy | Macro P | Macro R | Macro-F1 mean ± SD | Validation-row p95 latency |",
         "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
     ]
+    if "error_changes" in b:
+        changes = b["error_changes"]
+        lines.insert(
+            lines.index("## Benchmark comparison"),
+            f"The override policy corrected {changes['errors_corrected']} Tier-1 binary errors and introduced {changes['errors_introduced']} on that run. [Real-generation audit]({source}.json).\n",
+        )
     names = {"random_forest": "Random Forest", "mlp": "MLP", "xgboost": "XGBoost"}
     for row in benchmark["aggregates"]:
         m, sd = row["mean"], row["std"]

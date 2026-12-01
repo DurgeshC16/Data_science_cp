@@ -65,6 +65,19 @@ def render(cfg: Config) -> None:
                 lines.append(
                     f"| {arm} | {values['escalation']['rate']:.2%} | {values['binary']['macro_f1']:.4f} | {lo:+.4f} to {hi:+.4f} | {values['multiclass_exact_accuracy']['rate']:.2%} |"
                 )
+            if all("binary_error_changes" in values for values in arms.values()):
+                lines.extend(
+                    [
+                        "",
+                        "| Arm | Tier-1 errors corrected | Errors introduced |",
+                        "| --- | ---: | ---: |",
+                    ]
+                )
+                for arm, values in arms.items():
+                    changes = values["binary_error_changes"]
+                    lines.append(
+                        f"| {arm} | {changes['errors_corrected']} | {changes['errors_introduced']} |"
+                    )
         if name == "e3":
             lo, hi = report["paired_gate_minus_random_binary_macro_f1_ci"]
             lines.extend(

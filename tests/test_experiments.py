@@ -4,6 +4,7 @@ import numpy as np
 
 from src.config import load_config
 from src.eval.experiments import _rate, _replay_batch_latency
+from src.eval.outcomes import paired_errors
 from src.eval.port_ablation import paired_f1_interval
 
 
@@ -59,3 +60,13 @@ def test_serial_replay_adds_only_cached_call_durations() -> None:
     result = _replay_batch_latency([(2, 4.0), (1, 30.0)], np.array([6, 0, 0]))
     assert np.isclose(result["mean"], (10 + 10 + 30) / 3)
     assert np.isclose(result["p95"], 28)
+
+def test_paired_errors_distinguish_corrections_from_new_errors() -> None:
+    """An unchanged error cannot be counted as a correction or a regression."""
+    truth = np.array(["Normal", "Attack", "Normal", "Attack"])
+    base = np.array(["Normal", "Normal", "Attack", "Attack"])
+    final = np.array(["Attack", "Attack", "Attack", "Attack"])
+    assert paired_errors(truth, base, final) == {
+        "tier1_errors": 2, "cascade_errors": 2,
+        "errors_corrected": 1, "errors_introduced": 1,
+    }

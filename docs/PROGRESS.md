@@ -1459,3 +1459,17 @@ documentation for all objectives.
 - Independent rating, mapping and retrieval confirmations remain outstanding. The full frozen queue and secondary generated arms continue locally.
 ### Verification
 - make e7-review-export, make review-report, make lint and make test (190 passed). Edge checked genuine CSV upload, live Ollama output and evidence, recorded compact replay, correct export record counts and mobile layout.
+
+## Paired error accounting and offline preflight (2026-12-01)
+
+### Done
+- Added paired Tier-1 error corrections and newly introduced errors to the reliability audit, experiment arms and review handout.
+- Tested the dashboard with an unreachable local Ollama endpoint. Replay stayed available, and live inference returned Tier 1 plus a validated fallback for the routed flow. The explanation-first policy retained the Tier-1 decision.
+### Decisions
+- Count human review as an alert for binary evaluation and as an abstention for exact multiclass evaluation. Keep original generations and resumed timing evidence distinct.
+### Metrics
+- On the real 200-flow pilot, the override policy corrected 0 binary and 0 exact multiclass Tier-1 errors. It introduced 8 binary and 13 exact multiclass errors. See reports/tier2_reliability.json.
+### Open issues
+- The full frozen test and subsequent generated experiments require local inference to finish.
+### Verification
+- make tier2-reliability, make review-report, make lint and make test (191 passed). Windows browser and isolated offline backend checks passed.

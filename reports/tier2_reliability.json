@@ -1,5 +1,5 @@
 {
-  "git_commit": "654bc68340c3bbf5cd2ecac6cf6ab3f5c121d59b",
+  "git_commit": "c037a9b8551c17ed6e93ea486ad5fd1dc7341f0d",
   "config": {
     "project_name": "cascade-xid",
     "seed": 42,
@@ -167,15 +167,19 @@
       "timeout_seconds": 120,
       "require_grounded_ids": true,
       "max_retries": 2,
+      "prompt_version": "prompt_v1",
       "cache_path": "models\\tier2_cache.json"
     },
     "pipeline": {
       "batch_size": 256,
       "tier2_concurrency": 4,
+      "tier2_policy": "override",
       "run_stats_path": "reports\\run_stats.json"
     },
     "eval": {
       "sample_cap": 2000,
+      "always_on_sample_cap": 48,
+      "tier2_ablation_cap": 30,
       "cost_matching_timeout_seconds": 60.0,
       "calibration_bins": 15,
       "bootstrap_resamples": 1000,
@@ -239,6 +243,12 @@
         "Attack",
         "Normal"
       ],
+      "error_changes": {
+        "tier1_errors": 0,
+        "cascade_errors": 8,
+        "errors_corrected": 0,
+        "errors_introduced": 8
+      },
       "tier1_accuracy": {
         "n": 200,
         "count": 200,
@@ -272,6 +282,12 @@
         "Normal",
         "PortScan/Recon"
       ],
+      "error_changes": {
+        "tier1_errors": 0,
+        "cascade_errors": 13,
+        "errors_corrected": 0,
+        "errors_introduced": 13
+      },
       "tier1_accuracy": {
         "n": 200,
         "count": 200,
