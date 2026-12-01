@@ -17,6 +17,7 @@ from app.data import (
     read_upload,
     selected_run,
 )
+from app.replay import decode_replay, encode_replay
 from src.config import PROJECT_ROOT, load_config
 
 
@@ -93,7 +94,7 @@ def test_recorded_mode_validates_and_exports_without_an_llm(
     assert not app.exception
     app.sidebar.radio[0].set_value("Export").run()
     initial_downloads = [button.proto.id for button in app.get("download_button")]
-    assert len(initial_downloads) == 2
+    assert len(initial_downloads) == 3
     (directory / "zeroday.jsonl").write_text(
         json.dumps({**record, "flow_id": "other-record"}), encoding="utf8"
     )
@@ -174,3 +175,52 @@ def test_curated_walkthrough_preserves_genuine_record_shapes() -> None:
     ]
     assert run.cases["accepted"] == ("Accepted Tier-2 explanation", "Validation")
     assert decode_records(export_records(run.records)[0]) == run.records
+
+
+def test_replay_roundtrip_preserves_evidence_and_rejects_invalid_packages() -> None:
+    """Replay preserves analyst evidence, preserves outputs and validates imported rows."""
+    import json
+
+    record = {
+        "flow_id": "replay-check",
+        "final_classification": "Needs Human Review",
+        "explanation": "Evidence retained for review.",
+        "attack_technique": None,
+        "confidence": 0.75,
+        "recommended_action": "Review evidence.",
+        "evidence_used": ["passage"],
+        "tier_reached": 2,
+        "llm_invoked": True,
+    }
+    details = {
+        "replay-check": {
+            "tier1_verdict": "Normal",
+            "entropy": 0.25,
+            "shap_features": [{"feature": "flow_duration", "shap_value": -0.25}],
+            "passages": [
+                {"text": "Sample evidence.", "metadata": {"name": "Test reference"}}
+            ],
+            "raw_outputs": ["private backend trace"],
+            "tier2_output": {"fallback_used": True},
+        }
+    }
+    run = FlowRun(
+        "Run",
+        [record],
+        details,
+        {"unverified": "metrics"},
+        {"replay-check": ("Fallback", "Test")},
+    )
+    payload = encode_replay(run, run.records)
+    replay = decode_replay(payload)
+    assert replay.records == run.records and replay.cases == run.cases
+    assert replay.details["replay-check"]["entropy"] == 0.25
+    assert (
+        replay.details["replay-check"]["passages"][0]["metadata"]["name"]
+        == "Test reference"
+    )
+    assert "private backend trace" not in payload and replay.stats == {}
+    parsed = json.loads(payload)
+    parsed["cases"][0]["evidence"]["shap_features"][0]["shap_value"] = "invalid"
+    with pytest.raises(ValueError):
+        decode_replay(json.dumps(parsed))

@@ -22,7 +22,7 @@ from src.data.preprocess import FLOW_ID_COLUMN
 from src.explain.attack_lookup import load_attack_lookup
 from src.explain.shap_explainer import (
     Tier1TreeExplainer,
-    fit_training_percentiles,
+    fit_parquet_percentiles,
     load_feature_dictionary,
     retrieval_query,
 )
@@ -747,12 +747,8 @@ def load_cascade_from_artifacts(
     train_path = processed_dir / f"{dataset}_train.parquet"
     if not train_path.is_file():
         raise FileNotFoundError(f"training split missing; expected {train_path}")
-    train_frame = pd.read_parquet(train_path, columns=model.feature_columns)
     dictionary = load_feature_dictionary(_resolve(cfg.shap.feature_dictionary_path))
-    percentiles = fit_training_percentiles(
-        train_frame, model.feature_columns, dictionary
-    )
-    del train_frame
+    percentiles = fit_parquet_percentiles(train_path, model.feature_columns, dictionary)
     shap_explainer = None
     if model.family in {"random_forest", "xgboost"}:
         shap_explainer = Tier1TreeExplainer(model, percentiles, dictionary)

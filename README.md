@@ -113,7 +113,7 @@ Derived from the limitations of 15 base papers (see
 
 Launch from PowerShell with `.\.venv\Scripts\python.exe -m streamlit run app/demo.py --server.address 127.0.0.1 --server.port 8501` or run `make demo`. Open **http://127.0.0.1:8501**.
 
-The dashboard includes Overview, Traffic Analysis, Threat Investigation, Research Analytics, System Architecture, and Export. It supports live CSV or validation-sample inference and a curated five-case recorded walkthrough. Recorded aggregate reports work from a clean checkout. Per-flow replay uses genuine local evaluation files, and live scoring requires the fitted local artifacts. The live walkthrough defaults to the compact prompt and explanation-first decision policy. Historical experiments retain the configuration recorded in their reports.
+The dashboard includes Overview, Traffic Analysis, Threat Investigation, Research Analytics, System Architecture, and Export. It supports live CSV or validation-sample inference and a curated five-case recorded walkthrough. Recorded aggregate reports work from a clean checkout. Per-flow replay uses genuine local evaluation files or an exported replay package with saved evidence. Live scoring requires the fitted local artifacts. The live walkthrough defaults to the compact prompt and explanation-first decision policy. Historical experiments retain the configuration recorded in their reports.
 
 [Review handout and PPT update table](reports/review_report.md) ? [Windows demo and preflight checklist](docs/17_review_guide.md)
 

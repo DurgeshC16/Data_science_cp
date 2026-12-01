@@ -220,6 +220,26 @@ def _tier2(reports: Path) -> None:
         st.caption(
             "Retry and fallback are per escalation. JSON-object rate is per returned response. Grounding rate uses only emitted IDs."
         )
+        paired = pilot.get("pilot_detection", {}).get("binary", {})
+        if paired:
+            st.subheader("Final detection quality")
+            baseline, cascade, difference = st.columns(3)
+            baseline.metric("Tier-1 binary macro-F1", f"{paired['tier1_macro_f1']:.4f}")
+            cascade.metric(
+                "Override binary macro-F1", f"{paired['cascade_macro_f1']:.4f}"
+            )
+            changes = paired.get("error_changes") or {}
+            difference.metric(
+                "New binary errors",
+                f"{changes['errors_introduced']:,}"
+                if "errors_introduced" in changes
+                else "Not measured",
+            )
+            if paired.get("paired_cascade_minus_tier1_f1_ci"):
+                lo, hi = paired["paired_cascade_minus_tier1_f1_ci"]
+                st.caption(
+                    f"Same {pilot['n_flows']:,} recorded flows | 95% paired interval for macro-F1 change {lo:+.4f} to {hi:+.4f}. Human review counts as a binary alert."
+                )
     experiment = read_report(reports / "prompt_comparison.json")
     if experiment.get("splits"):
         st.subheader("Versioned prompt comparison")
@@ -249,6 +269,10 @@ def _tier2(reports: Path) -> None:
         )
 
 
+def _seconds(value: object) -> float | None:
+    return value / 1000 if isinstance(value, (int, float)) else None
+
+
 def _efficiency(reports: Path) -> None:
     e2 = read_report(reports / "e2.json")
     st.subheader("Latency and generation budget")
@@ -259,10 +283,17 @@ def _efficiency(reports: Path) -> None:
                     "Profile": arm,
                     "Tokens per 1,000 flows": stats["per_1000_original_tokens"],
                     "Binary macro-F1": stats["binary"]["macro_f1"],
-                    "Original call p95 (s)": stats["original_call_latency_p95_ms"]
-                    / 1000
-                    if isinstance(stats["original_call_latency_p95_ms"], (int, float))
-                    else None,
+                    "Original call p95 (s)": _seconds(
+                        stats.get("original_call_latency_p95_ms")
+                    ),
+                    "Recorded batch p95 (s)": _seconds(
+                        (stats.get("batch_response_latency_ms") or {}).get("p95")
+                    ),
+                    "Serial replay p95 estimate (s)": _seconds(
+                        (stats.get("uncached_batch_response_replay_ms") or {}).get(
+                            "p95"
+                        )
+                    ),
                     "Escalation": stats["escalation"]["rate"],
                 }
                 for arm, stats in e2["arms"].items()
@@ -284,9 +315,16 @@ def _efficiency(reports: Path) -> None:
                 .properties(height=205)
             )
             render_chart(chart)
-            st.dataframe(data.round(4), hide_index=True, use_container_width=True)
+            st.dataframe(
+                data.style.format(precision=4, na_rep="Not measured"),
+                hide_index=True,
+                use_container_width=True,
+            )
         st.caption(
-            "Token counts use original generation telemetry. Costs in currency are not measured."
+            (
+                "Token counts use original generation telemetry. Recorded batch latency includes cache hits. "
+                "Serial replay p95 is an estimate using original call durations. Monetary cost is not measured."
+            )
         )
     else:
         st.info(

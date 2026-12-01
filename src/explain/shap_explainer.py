@@ -10,6 +10,7 @@ from typing import Any, Sequence
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq
 import shap
 import yaml
 
@@ -83,6 +84,23 @@ def fit_training_percentiles(
         }
     return result
 
+
+
+def fit_parquet_percentiles(
+    training_path: Path,
+    feature_columns: Sequence[str],
+    dictionary: dict[str, Any] | None = None,
+) -> dict[str, dict[str, float]]:
+    """Fit the exact training cut points while holding one feature column in memory."""
+    result: dict[str, dict[str, float]] = {}
+    with pq.ParquetFile(training_path) as source:
+        missing = [name for name in feature_columns if name not in source.schema_arrow.names]
+        if missing:
+            raise ValueError(f"training data missing model features: {missing}")
+        for name in feature_columns:
+            column = source.read(columns=[name], use_threads=False).to_pandas()
+            result.update(fit_training_percentiles(column, [name], dictionary))
+    return result
 
 def verbalize_feature_value(
     feature: str,

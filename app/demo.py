@@ -15,7 +15,6 @@ import streamlit as st
 from app.data import (
     FlowRun,
     curate_recordings,
-    decode_records,
     export_records,
     read_recording,
     read_report,
@@ -28,6 +27,7 @@ from app.overview import (
     render_architecture,
     render_overview,
 )
+from app.replay import decode_replay, encode_replay
 from app.research import render_research
 from app.visuals import COLORS, render_chart
 from src.config import PROJECT_ROOT, Config, load_config
@@ -216,7 +216,7 @@ def _traffic_result(run: FlowRun) -> None:
     )
     if run.cases:
         st.info(
-            "This guided selection spans saved test and validation runs. Use a full recording for evaluation rates."
+            "This case selection is illustrative. Use a full recorded run for evaluation rates."
         )
     visible = _filter(run, "traffic")
     if not visible:
@@ -314,6 +314,17 @@ def _investigate(run: FlowRun) -> None:
     st.caption(
         f"Tier-1 prediction: {detail.get('tier1_verdict') or (record['final_classification'] if record['tier_reached'] == 1 else 'Unavailable')} · Gate: {'Escalated' if record['tier_reached'] == 2 else 'Accepted'} · {state}"
     )
+    gate = run.stats.get("gate_thresholds") or {}
+    floor, ceiling = gate.get("max_prob_threshold"), gate.get("entropy_threshold")
+    if isinstance(floor, (int, float)) and isinstance(ceiling, (int, float)):
+        reasons = []
+        entropy = detail.get("entropy")
+        if record["confidence"] < floor:
+            reasons.append("confidence below threshold")
+        if isinstance(entropy, (int, float)) and entropy > ceiling:
+            reasons.append("entropy above threshold")
+        limits = f"Gate thresholds | Minimum confidence {_percent(floor, 5)} | Entropy ceiling {ceiling:.6g}"
+        st.caption(limits + (" | " + ", ".join(reasons) if reasons else ""))
     if record["tier_reached"] == 2:
         attempts = detail.get("attempts")
         elapsed = detail.get("elapsed_ms")
@@ -379,15 +390,21 @@ def _investigate(run: FlowRun) -> None:
         passages = detail.get("passages") or []
         if passages:
             for passage in passages:
+                metadata = passage.get("metadata") or {}
                 identifier = (
                     passage.get("technique_id")
                     or passage.get("cve_id")
                     or passage.get("document_id")
+                    or metadata.get("document_id")
                     or "Reference"
                 )
-                with st.expander(identifier):
+                title = metadata.get("name")
+                with st.expander(f"{identifier} | {title}" if title else identifier):
                     st.text(passage.get("text", ""))
-                    url = passage.get("source_url", "")
+                    score = passage.get("score")
+                    if isinstance(score, (int, float)):
+                        st.caption(f"Retrieval score {score:.4f}")
+                    url = passage.get("source_url") or ""
                     if url.startswith(
                         ("https://attack.mitre.org/", "https://nvd.nist.gov/")
                     ):
@@ -495,13 +512,7 @@ def _recorded(reports: Path) -> None:
             upload = st.file_uploader("Saved analyst records", type=["json", "jsonl"])
             if upload is None:
                 return
-            run = FlowRun(
-                "Imported saved records",
-                decode_records(upload.getvalue().decode("utf-8-sig")),
-                {},
-                {},
-                {},
-            )
+            run = decode_replay(upload.getvalue().decode("utf-8-sig"))
         else:
             run = _saved_run(label, files[label])
             if not run.stats:
@@ -537,7 +548,7 @@ def _exports(run: FlowRun) -> None:
     st.metric("Records in export", f"{len(visible):,}")
     json_data, csv_data = export_records(visible)
     signature = hashlib.sha256(json_data.encode("utf8")).hexdigest()[:16]
-    a, b = st.columns(2)
+    a, b, c = st.columns(3)
     a.download_button(
         "Download JSON report",
         json_data,
@@ -554,10 +565,25 @@ def _exports(run: FlowRun) -> None:
         key=f"csv-{signature}",
         use_container_width=True,
     )
+    try:
+        bundle = encode_replay(run, visible)
+        bundle_key = hashlib.sha256(bundle.encode("utf8")).hexdigest()[:16]
+        c.download_button(
+            "Download replay package",
+            bundle,
+            "cascade_replay.json",
+            "application/json",
+            key=f"replay-{bundle_key}",
+            use_container_width=True,
+        )
+    except ValueError:
+        st.info(
+            "This run has evidence the replay package cannot serialize. CSV and JSON reports are available."
+        )
     keys = ["flow_id", "final_classification", "confidence", "tier_reached"]
     st.dataframe(pd.DataFrame(visible)[keys], hide_index=True, use_container_width=True)
     st.caption(
-        "Both exports contain the validated analyst record, including evidence identifiers and recommendations."
+        "CSV and JSON contain the validated analyst records. The replay package also includes saved case context, SHAP and retrieved passages when available."
     )
 
 
@@ -651,11 +677,11 @@ def _live(cfg: Config) -> None:
                         candidates = frame.sample(
                             n=min(1024, len(frame)), random_state=cfg.seed
                         )
-                        probabilities = pipeline.calibrator.calibrate(
-                            pipeline.model.predict_proba(
-                                candidates[pipeline.model.feature_columns]
-                            )
+                        probabilities = pipeline.model.predict_proba(
+                            candidates[pipeline.model.feature_columns]
                         )
+                        if pipeline.calibrator is not None:
+                            probabilities = pipeline.calibrator.calibrate(probabilities)
                         scores = uncertainty_scores(
                             probabilities, cfg.gate.entropy_base
                         )
@@ -714,6 +740,10 @@ def _live(cfg: Config) -> None:
                     profile,
                     f"{source} | {policy} | {prompt_style}",
                 )
+        except MemoryError:
+            st.error(
+                "Live inference ran out of available memory. Recorded demonstration remains available."
+            )
         except (
             FileNotFoundError,
             ImportError,

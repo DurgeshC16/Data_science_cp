@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -11,6 +13,7 @@ from src.explain.attack_lookup import load_attack_lookup, lookup_attack_candidat
 from src.explain.shap_explainer import (
     Tier1TreeExplainer,
     benchmark_explainer,
+    fit_parquet_percentiles,
     fit_training_percentiles,
     retrieval_query,
     verbalize_feature_value,
@@ -56,7 +59,10 @@ def test_explain_returns_top_three_with_attack_direction_and_magnitude() -> None
 
     assert len(explanations) == 2
     assert explanations[0]["magnitude"] >= explanations[1]["magnitude"]
-    assert all(item["direction"] in {"toward Attack", "toward Normal", "neutral"} for item in explanations)
+    assert all(
+        item["direction"] in {"toward Attack", "toward Normal", "neutral"}
+        for item in explanations
+    )
     assert all(item["value_words"].endswith("(meaning TODO)") for item in explanations)
 
 
@@ -69,11 +75,19 @@ def test_training_percentiles_and_words_are_derived_from_training_frame() -> Non
             "words": {"below_p25": "low", "p25_to_p75": "typical", "above_p75": "high"},
         },
     }
-    cutoffs = fit_training_percentiles(pd.DataFrame({"duration": [1, 2, 3, 4]}), ["duration"], dictionary)
+    cutoffs = fit_training_percentiles(
+        pd.DataFrame({"duration": [1, 2, 3, 4]}), ["duration"], dictionary
+    )
 
     assert cutoffs["duration"] == {"p25": 1.75, "p50": 2.5, "p75": 3.25}
-    assert verbalize_feature_value("duration", 1.0, cutoffs, dictionary) == "low duration (meaning TODO)"
-    assert verbalize_feature_value("duration", 4.0, cutoffs, dictionary) == "high duration (meaning TODO)"
+    assert (
+        verbalize_feature_value("duration", 1.0, cutoffs, dictionary)
+        == "low duration (meaning TODO)"
+    )
+    assert (
+        verbalize_feature_value("duration", 4.0, cutoffs, dictionary)
+        == "high duration (meaning TODO)"
+    )
 
 
 def test_retrieval_query_uses_explicit_protocol_port_service_and_shap_words() -> None:
@@ -89,7 +103,9 @@ def test_retrieval_query_uses_explicit_protocol_port_service_and_shap_words() ->
 
 def test_attack_lookup_candidates_are_all_flagged_for_human_review() -> None:
     lookup = load_attack_lookup()
-    assert all(entry["needs_human_verification"] is True for entry in lookup["labels"].values())
+    assert all(
+        entry["needs_human_verification"] is True for entry in lookup["labels"].values()
+    )
     assert lookup_attack_candidates("DoS")["candidates"][0]["id"] == "T1498"
     assert lookup_attack_candidates("PortScan/Recon")["candidates"][0]["id"] == "T1046"
     assert lookup_attack_candidates("BruteForce")["candidates"][0]["id"] == "T1110"
@@ -99,7 +115,9 @@ def test_explainer_rejects_non_tree_or_non_binary_models() -> None:
     model, train = _tree_model()
     model.family = "mlp"
     with pytest.raises(ValueError, match="TreeExplainer supports"):
-        Tier1TreeExplainer(model, fit_training_percentiles(train, model.feature_columns))
+        Tier1TreeExplainer(
+            model, fit_training_percentiles(train, model.feature_columns)
+        )
 
 
 def test_explainer_benchmark_reports_per_flow_latency() -> None:
@@ -115,11 +133,33 @@ def test_explainer_benchmark_reports_per_flow_latency() -> None:
     assert timing["median_ms"] > 0.0
     assert timing["p95_ms"] > 0.0
 
+
 def test_multiclass_shap_explains_winning_class() -> None:
     model, train = _tree_model()
     model.labels = ["first", "second", "third"]
     model.estimator.fit(train.to_numpy(), [0, 0, 1, 1, 2, 2])
     row = train.iloc[[-1]]
     label = model.predict(row)[0]
-    explainer = Tier1TreeExplainer(model, fit_training_percentiles(train, model.feature_columns))
+    explainer = Tier1TreeExplainer(
+        model, fit_training_percentiles(train, model.feature_columns)
+    )
     assert explainer.explain(row)[0]["direction"] == f"toward {label}"
+
+
+def test_parquet_percentiles_match_in_memory_training_statistics(
+    tmp_path: Path,
+) -> None:
+    """Column-wise serving must reproduce the original training-only cut points."""
+    frame = pd.DataFrame(
+        {
+            "numeric": [1.0, 2.0, float("inf"), float("nan"), 5.0],
+            "text": ["7", "invalid", "4", "5", "11"],
+        }
+    )
+    path = tmp_path / "train.parquet"
+    frame.to_parquet(path, index=False)
+    features = ["text", "numeric"]
+    dictionary = {"percentile_rules": {"quantiles": [0.1, 0.5, 0.9]}}
+    assert fit_parquet_percentiles(
+        path, features, dictionary
+    ) == fit_training_percentiles(frame, features, dictionary)

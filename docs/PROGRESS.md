@@ -1583,3 +1583,14 @@ documentation for all objectives.
 - Independent human review remains outstanding. Monetary prices are unavailable.
 ### Verification
 - make e2, make experiment-summary, make experiment-figures, make test and make lint.
+
+## Portable examiner replay and live startup hardening (2026-12-01)
+
+### Done
+- Added a versioned replay package carrying validated analyst records, case provenance and saved investigation evidence. Export preserves the standard CSV and JSON formats. Research Analytics now distinguishes recorded batch latency from the serial replay estimate and shows the observed final detection change.
+- Fixed a live startup memory failure seen during E4. The same training-only feature percentiles are now computed one Parquet column at a time. The UI also reports memory exhaustion and leaves the recorded workspace available.
+### Decisions
+- Imported packages supply individual case evidence. Aggregate measurements continue to come from the local experiment reports. The review package stays in the ignored private runs directory.
+### Verification
+- make test passed with 195 tests and make lint passed. The regression suite checks percentile equivalence and validated package round trips.
+- Edge exported five genuine cases with three saved SHAP sets. Reimported the file at mobile width on an isolated server using empty report and model paths and an unreachable Ollama endpoint. The app rejected a malformed package. Live Edge verification passed for the two-flow walkthrough, real Ollama, navigation, JSON export, invalid CSV and genuine CICIDS2017 upload after the memory fix.
