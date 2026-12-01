@@ -1539,3 +1539,18 @@ documentation for all objectives.
 - Independent human review remains outstanding. Monetary prices are unavailable.
 ### Verification
 - make e7, make experiment-summary, make experiment-figures, make test and make lint.
+
+## E3 frozen evaluation (2026-12-01)
+
+### Done
+- Evaluated the study on 2000 frozen flows. Evidence in reports/e3.json and reports/results.md.
+### Decisions
+- Human review counts as a binary alert and a multiclass abstention. Original tokens and resumed timings describe different aspects of resource use.
+### Metrics
+- full macro-F1 0.8947327682959867. Paired difference from Tier 1 (bootstrap 95% CI -0.11970234602589973 to -0.08784268991968382).
+- random macro-F1 0.8935761647626055. Paired difference from Tier 1 (bootstrap 95% CI -0.12224633772272761 to -0.08797648464519561).
+- always_on_random_subsample macro-F1 0.9708891647758894. Paired difference from Tier 1 (bootstrap 95% CI -0.03660548264873198 to -0.018935992249394063).
+### Open issues
+- Independent human review remains outstanding. Monetary prices are unavailable.
+### Verification
+- make e3, make experiment-summary, make experiment-figures, make test and make lint.

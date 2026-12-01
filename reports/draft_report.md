@@ -105,5 +105,24 @@ The retrieval corpus uses the Enterprise ATT&CK release identified by its SHA-25
 
 [E1 measurements](e1.json)
 
+### E3 on 2,000 test flows
+
+| Arm | Routed | Binary macro-F1 | 95% CI for difference from Tier 1 | Exact multiclass accuracy |
+| --- | ---: | ---: | ---: | ---: |
+| full | 10.70% | 0.8947 | -0.1197 to -0.0878 | 90.90% |
+| random | 10.70% | 0.8936 | -0.1222 to -0.0880 | 91.00% |
+| always_on_random_subsample | 2.40% | 0.9709 | -0.0366 to -0.0189 | 98.15% |
+
+| Arm | Tier-1 errors corrected | Errors introduced |
+| --- | ---: | ---: |
+| full | 0 | 134 |
+| random | 0 | 136 |
+| always_on_random_subsample | 0 | 32 |
+
+The paired 95% interval for gated minus random binary macro-F1 at equal escalation count was -0.0193 to +0.0206.
+Exact token-matched quality is not measured. missing observed first-call token counts
+
+[E3 measurements](e3.json)
+
 The blinded export contains 50 escalated cases. Human ratings are recorded separately. [E7 measurements](e7.json)
 <!-- frozen experiment measurements end -->
