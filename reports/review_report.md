@@ -8,9 +8,9 @@ On 504,463 test flows, the served seed achieved **99.91% accuracy**, **95.15% ma
 
 The calibrated p10 gate escalated **9.97%** (95% CI 9.89% to 10.05%). It captured **433/436** Tier-1 errors versus **46/436** with seeded random routing at 50,318 routes each. Paired error-capture gain 95% CI 85.77 to 91.51 percentage points. [Routing comparison](e3_error_capture.json) and [gate profiles](gate_report.json).
 
-The real-model run on **200** flows recorded **13/14** fallbacks, **40** attempts, 122,436 input tokens and 4,419 output tokens. Counting review as an alert, binary macro-F1 was 1.0000 for Tier 1 and 0.9350 with overrides (paired change 95% CI -0.1137 to -0.0269). [Real-generation audit](tier2_reliability.json).
+The real-model run on **2,000** flows recorded **181/214** fallbacks, **576** attempts, 1,763,768 input tokens and 63,560 output tokens. Counting review as an alert, binary macro-F1 was 0.9982 for Tier 1 and 0.8947 with overrides (paired change 95% CI -0.1197 to -0.0878). [Real-generation audit](tier2_reliability_full.json).
 
-The override policy corrected 0 Tier-1 binary errors and introduced 8 on that run. [Real-generation audit](tier2_reliability.json).
+The override policy corrected 0 Tier-1 binary errors and introduced 134 on that run. [Real-generation audit](tier2_reliability_full.json).
 
 ## Benchmark comparison
 
@@ -38,11 +38,11 @@ The override policy corrected 0 Tier-1 binary errors and introduced 8 on that ru
 
 ![Acceptance by prompt and non-test split](figures/tier2_prompt_acceptance.png)
 
-- **Full-sample detection.** not measured in a completed run.
+- **Full-sample detection.** completed on 2,000 flows. [E1](e1.json).
 - **Gate-profile cost and latency.** not measured in a completed run.
 - **Generated routing comparison.** not measured in a completed run.
 - **SHAP and retrieval ablations.** not measured in a completed run.
-- **Blinded case export.** 50 cases from a fixed prefix of 1,000 flows. Ratings are not measured. [Review export](e7_review_export.json).
+- **Blinded case export.** completed on 2,000 flows. [E7](e7.json).
 
 ![Equal-count routing control](figures/e3_error_capture.png)
 

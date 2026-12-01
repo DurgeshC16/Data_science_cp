@@ -89,3 +89,21 @@ are needed to establish final classification quality and compute cost.
 ## Data sources
 
 The retrieval corpus uses the Enterprise ATT&CK release identified by its SHA-256 digest in the corpus metadata. The curated CVE record includes its authoritative source URL. [ATT&CK provenance](../data/kb/attack_source.json) and [CVE source record](../data/kb/cve_curated.csv).
+
+<!-- frozen experiment measurements start -->
+## Frozen-sample experiment measurements
+
+### E1 on 2,000 test flows
+
+| Arm | Routed | Binary macro-F1 | 95% CI for difference from Tier 1 | Exact multiclass accuracy |
+| --- | ---: | ---: | ---: | ---: |
+| full | 10.70% | 0.8947 | -0.1197 to -0.0878 | 90.90% |
+
+| Arm | Tier-1 errors corrected | Errors introduced |
+| --- | ---: | ---: |
+| full | 0 | 134 |
+
+[E1 measurements](e1.json)
+
+The blinded export contains 50 escalated cases. Human ratings are recorded separately. [E7 measurements](e7.json)
+<!-- frozen experiment measurements end -->

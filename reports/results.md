@@ -156,3 +156,21 @@ The best development variant retained one passage per technique from the top
 20 dense candidates. Recall@3 was 7/30 on development and 4/30 on held-out
 queries (13.3%, bootstrap 95% CI 3.3 to 26.7%). All labels await human review.
 [Retrieval evaluation](retrieval_eval.json)
+
+<!-- frozen experiment measurements start -->
+## Frozen-sample experiment measurements
+
+### E1 on 2,000 test flows
+
+| Arm | Routed | Binary macro-F1 | 95% CI for difference from Tier 1 | Exact multiclass accuracy |
+| --- | ---: | ---: | ---: | ---: |
+| full | 10.70% | 0.8947 | -0.1197 to -0.0878 | 90.90% |
+
+| Arm | Tier-1 errors corrected | Errors introduced |
+| --- | ---: | ---: |
+| full | 0 | 134 |
+
+[E1 measurements](e1.json)
+
+The blinded export contains 50 escalated cases. Human ratings are recorded separately. [E7 measurements](e7.json)
+<!-- frozen experiment measurements end -->
