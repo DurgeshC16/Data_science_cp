@@ -4,6 +4,23 @@ These documents explain the whole project in plain language: what it does, why
 each part exists, how the parts connect, how to run each step, and where the
 project currently stands.
 
+## Study guide for the Data Science presentation
+
+Read lessons 1–4 to rehearse the problem and trace one flow. Use lessons 5–7
+to prepare for questions about alternatives, results and theory. Finish with
+lesson 8 to agree on the three speakers' handoffs.
+
+| Lesson | What you should be able to explain aloud |
+| --- | --- |
+| [1. Problem and motivation](study/01_problem_and_motivation.md) | Why does an analyst need both a prediction and a routing decision? |
+| [2. Detection approach](study/02_detection_approach.md) | What happens to a confident attack prediction and to an uncertain one? |
+| [3. Implementation](study/03_implementation.md) | Which components learn offline, on which split, and which artifacts reach the demo? |
+| [4. User and backend walkthrough](study/04_user_and_backend_walkthrough.md) | What code or saved evidence is behind each dashboard action? |
+| [5. Stack and trade-offs](study/05_stack_and_tradeoffs.md) | Which choices were benchmarked and which were engineering decisions? |
+| [6. Reading the results](study/06_reading_the_results.md) | How can a gate capture mistakes while the final detector gets worse? |
+| [7. Data science theory](study/07_data_science_theory.md) | How do calibration, entropy, SHAP, retrieval and paired evaluation work? |
+| [8. Three-member implementation](study/08_three_member_implementation.md) | Who owns each technique and what does each person hand to the next? |
+
 The top-level [`README.md`](../README.md) is the short version. These pages
 have the detail.
 

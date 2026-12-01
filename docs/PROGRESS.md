@@ -1633,3 +1633,20 @@ documentation for all objectives.
 ### Verification
 - `make submission-report`, `make test` (196 passed), and `make lint` passed. Edge verified the real Ollama path, normal and attack flows, genuine CSV upload, invalid input handling, recorded walkthrough, filtered exports and mobile layout. The portable replay also worked on a separate server without model or report artifacts.
 - Checked staged and tracked contents for credential signatures and private artifact paths. The checked-in retrieval files are derived from the public ATT&CK and cited CVE corpus.
+
+## Data Science presentation study guide (2026-12-01)
+
+### Done
+- Added eight linked lessons covering the problem, approach, implementation, analyst workflow, tool choices, outcomes, theory and three-member division of work.
+
+### Decisions
+- Use the published seed-42 confusion matrix to teach precision and recall. Assign proposed responsibilities by source file and data handoff so each presenter owns a data science technique.
+
+### Metrics
+- The worked Botnet/Mirai example uses 381 true positives, 9 false negatives and 167 false positives from the measured benchmark. This documentation phase introduced no new experimental measurements.
+
+### Open issues
+- The lessons retain the existing limits on independently reviewed mappings, human usefulness and cross-dataset performance.
+
+### Verification
+- Checked the lesson index, relative file links and worked confusion-matrix counts. `make test` passed with 196 tests, and `make lint` passed.
