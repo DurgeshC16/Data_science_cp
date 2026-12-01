@@ -9,22 +9,30 @@ import pandas as pd
 import streamlit as st
 
 from app.data import read_report, selected_run
+from app.visuals import BLUE, CYAN, EMERALD, render_chart
 
 
 def render_research(reports: Path) -> None:
     """Display aggregate calibration, routing, Tier-2, retrieval and zero-day evidence."""
-    st.title("Research evidence")
+    st.subheader("Research evidence")
     st.caption(
         "Reported splits, denominators and observed limitations accompany each comparison."
     )
-    a, b, c = st.tabs(
-        ["Calibration and routing", "Tier 2 and retrieval", "Unseen attack classes"]
+    a, b, c, d = st.tabs(
+        [
+            "Calibration and routing",
+            "Tier 2 and retrieval",
+            "Latency and ablations",
+            "Unseen attacks",
+        ]
     )
     with a:
         _routing(reports)
     with b:
         _tier2(reports)
     with c:
+        _efficiency(reports)
+    with d:
         _zero_day(reports)
 
 
@@ -77,10 +85,70 @@ def _routing(reports: Path) -> None:
             hide_index=True,
             use_container_width=True,
         )
-        figure = reports / "figures" / "tier1_reliability_multiclass_xgboost.png"
-        if figure.is_file():
-            st.image(str(figure), use_column_width=True)
+        curve = run.get("reliability_curve_test", {})
+        points = [
+            {"Variant": name.title(), "Confidence": x, "Accuracy": y, "Flows": int(n)}
+            for name, values in curve.items()
+            for x, y, n in zip(
+                values["confidence"], values["accuracy"], values["count"]
+            )
+        ]
+        if points:
+            base = (
+                alt.Chart(pd.DataFrame(points))
+                .mark_line(point=True)
+                .encode(
+                    x=alt.X(
+                        "Confidence:Q",
+                        scale=alt.Scale(domain=[0, 1]),
+                        axis=alt.Axis(format="%"),
+                    ),
+                    y=alt.Y(
+                        "Accuracy:Q",
+                        scale=alt.Scale(domain=[0, 1]),
+                        axis=alt.Axis(format="%"),
+                    ),
+                    color=alt.Color("Variant:N", scale=alt.Scale(range=[CYAN, BLUE])),
+                    tooltip=[
+                        "Variant",
+                        alt.Tooltip("Confidence:Q", format=".1%"),
+                        alt.Tooltip("Accuracy:Q", format=".1%"),
+                        "Flows",
+                    ],
+                )
+            )
+            diagonal = (
+                alt.Chart(pd.DataFrame({"Confidence": [0, 1], "Accuracy": [0, 1]}))
+                .mark_line(color="#738aa3", strokeDash=[5, 5])
+                .encode(x="Confidence:Q", y="Accuracy:Q")
+            )
+            render_chart((diagonal + base).properties(height=244))
     cost = read_report(reports / "e3.json")
+    if cost.get("status") == "complete":
+        st.subheader("Gated versus random final quality")
+        arms = cost.get("arms", {})
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Policy": name,
+                        "Binary macro-F1": arms[key]["binary"]["macro_f1"],
+                        "Attempts": arms[key].get("original_attempts"),
+                    }
+                    for name, key in (
+                        ("Confidence gate", "full"),
+                        ("Seeded random", "random"),
+                    )
+                    if key in arms
+                ]
+            ),
+            hide_index=True,
+            use_container_width=True,
+        )
+        lo, hi = cost["paired_gate_minus_random_binary_macro_f1_ci"]
+        st.caption(
+            f"{cost['n']:,} frozen flows | Paired 95% interval for macro-F1 difference {lo:+.4f} to {hi:+.4f}"
+        )
     control = cost.get("equal_token_cost_sensitivity", {})
     if cost.get("status") == "complete" and control.get("status") == "measured":
         st.subheader("Exact token-matched first attempts")
@@ -101,7 +169,7 @@ def _routing(reports: Path) -> None:
         )
     else:
         st.info(
-            "Exact token-matched final quality is not measured in the available reports."
+            f"Exact token-matched quality: not measured. {control.get('reason', '')}".strip()
         )
 
 
@@ -139,7 +207,7 @@ def _tier2(reports: Path) -> None:
                 tooltip=["Metric", "Count", "Denominator"],
             )
         )
-        st.altair_chart(chart.properties(height=140), use_container_width=True)
+        render_chart(chart.properties(height=140))
         parts = st.columns(3)
         parts[0].metric("Original input tokens", f"{pilot['prompt_tokens']:,}")
         parts[1].metric("Original output tokens", f"{pilot['output_tokens']:,}")
@@ -179,15 +247,116 @@ def _tier2(reports: Path) -> None:
         st.write(
             f"Recall@3 {r['recall_at_3']:.1%} across {r['n_queries']} queries. The query labels await independent review."
         )
+
+
+def _efficiency(reports: Path) -> None:
     e2 = read_report(reports / "e2.json")
+    st.subheader("Latency and generation budget")
     if e2.get("status") == "complete":
-        st.subheader("Quality versus tokens")
-        figure = reports / "figures" / "e2_quality_vs_tokens.png"
-        if figure.is_file():
-            st.image(str(figure), use_column_width=True)
-        st.caption(
-            "The plotted expense is measured generation tokens. Monetary cost is unavailable."
+        data = pd.DataFrame(
+            [
+                {
+                    "Profile": arm,
+                    "Tokens per 1,000 flows": stats["per_1000_original_tokens"],
+                    "Binary macro-F1": stats["binary"]["macro_f1"],
+                    "Original call p95 (s)": stats["original_call_latency_p95_ms"]
+                    / 1000
+                    if isinstance(stats["original_call_latency_p95_ms"], (int, float))
+                    else None,
+                    "Escalation": stats["escalation"]["rate"],
+                }
+                for arm, stats in e2["arms"].items()
+                if "per_1000_original_tokens" in stats
+            ]
         )
+        if not data.empty:
+            chart = (
+                alt.Chart(data)
+                .mark_circle(size=150)
+                .encode(
+                    x=alt.X("Tokens per 1,000 flows:Q", axis=alt.Axis(format="~s")),
+                    y=alt.Y("Binary macro-F1:Q", scale=alt.Scale(zero=False)),
+                    color=alt.Color(
+                        "Profile:N", scale=alt.Scale(range=[CYAN, BLUE, EMERALD])
+                    ),
+                    tooltip=list(data.columns),
+                )
+                .properties(height=205)
+            )
+            render_chart(chart)
+            st.dataframe(data.round(4), hide_index=True, use_container_width=True)
+        st.caption(
+            "Token counts use original generation telemetry. Costs in currency are not measured."
+        )
+    else:
+        st.info(
+            "Full gate-profile latency and cost comparison: not measured in a completed report."
+        )
+
+    st.subheader("Ablation results")
+    port = read_report(reports / "port_ablation.json")
+    if port:
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {"Tier-1 features": title, "Macro-F1": port[key]["macro_f1"]}
+                    for title, key in (
+                        ("Full features", "with_port"),
+                        ("Destination port removed", "without_port"),
+                    )
+                ]
+            ),
+            hide_index=True,
+            use_container_width=True,
+        )
+        lo, hi = port["with_minus_without_macro_f1_ci"]
+        st.caption(
+            f"Port ablation on the test split | Paired 95% interval {lo:+.4f} to {hi:+.4f}"
+        )
+    gate = read_report(reports / "e3_gate_ablations.json")
+    if gate.get("routing_ablations"):
+        with st.expander("Gate and calibration variants"):
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "Variant": name.replace("_", " / "),
+                            "Escalation": v["escalation"]["rate"],
+                            "Error capture": v["error_capture"]["rate"],
+                            "Observed Tier-1 errors": v["error_capture"]["n"],
+                        }
+                        for name, v in gate["routing_ablations"].items()
+                    ]
+                ),
+                hide_index=True,
+                use_container_width=True,
+            )
+    e4 = read_report(reports / "e4.json")
+    if e4.get("status") == "complete":
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Tier-2 variant": name.replace("_", " "),
+                        "Binary macro-F1": arm["binary"]["macro_f1"],
+                        "Fallbacks": arm["fallbacks"],
+                    }
+                    for name, arm in e4["arms"].items()
+                ]
+            ),
+            hide_index=True,
+            use_container_width=True,
+        )
+        st.caption(f"Fixed routed subset | {e4['n']:,} test flows")
+    else:
+        pilot = read_report(reports / "e4_validator_pilot.json")
+        st.info(
+            "Full SHAP and retrieval ablations: not measured in a completed report."
+        )
+        if pilot:
+            st.caption(
+                "A separate validator-only replay is available in reports/e4_validator_pilot.json."
+            )
 
 
 def _zero_day(reports: Path) -> None:

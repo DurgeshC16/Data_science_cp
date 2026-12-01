@@ -1554,3 +1554,17 @@ documentation for all objectives.
 - Independent human review remains outstanding. Monetary prices are unavailable.
 ### Verification
 - make e3, make experiment-summary, make experiment-figures, make test and make lint.
+
+## Security Operations Center dashboard (2026-12-01)
+
+### Done
+- Redesigned Streamlit with Overview, Traffic Analysis, Threat Investigation, Research Analytics, System Architecture, and Export. Added interactive traffic filters, confusion matrices, calibration, research comparisons and stage inspection.
+- Built a five-case recorded walkthrough from the frozen test sample and compact-prompt validation trial. Live CSV and validation-sample analysis continue through the fitted cascade. Route and decision filters apply to validated CSV and JSON exports.
+### Decisions
+- Keep artifact-derived aggregate metrics separate from illustrative cases. Retain original record fields and show case provenance in the workspace. Display entropy as not measured where the original recording omitted it.
+### Metrics
+- The Overview read 504,463 test flows, 85,572 attack-label predictions, 99.91% accuracy and 0.9693 macro-F1 from the served benchmark confusion matrix and metrics. Full-test p10 escalation was 9.97%. The frozen 2,000-flow audit recorded 181 human-review fallbacks among 214 escalations.
+### Open issues
+- Per-flow replay with complete SHAP and passages requires the original local recordings. Exported JSON or JSONL can replay the validated records on another machine.
+### Verification
+- make test and make lint passed. Edge verified all workspaces, the curated five-case replay, evidence tabs, filters, filtered CSV/JSON, genuine JSONL import, live Ollama inference, genuine CICIDS2017 upload, invalid CSV handling and the mobile layout. An isolated unreachable Ollama endpoint preserved recorded mode and triggered the real live fallback path.

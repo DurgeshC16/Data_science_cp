@@ -8,24 +8,25 @@ From the project folder in PowerShell, with the project dependencies installed:
 .\.venv\Scripts\python.exe -m streamlit run app/demo.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-Open **http://127.0.0.1:8501**. The equivalent target is `make demo` (or `mingw32-make demo`). Recorded evaluation opens by default on the Flow analysis screen. The benchmark and research overview work with the published aggregate JSON files. Per-flow replay on another machine requires copying the saved local records with the owner's permission.
+Open **http://127.0.0.1:8501**. The equivalent target is `make demo` (or `mingw32-make demo`). Recorded demonstration opens by default in Traffic Analysis. The benchmark and research overview work with the published aggregate JSON files. Per-flow replay on another machine requires copying the saved local records with the owner's permission.
 
-For live Tier 2, confirm Ollama is serving the configured model before opening Flow analysis:
+For live Tier 2, confirm Ollama is serving the configured model before opening Traffic Analysis:
 
 ```powershell
 Invoke-RestMethod http://localhost:11434/api/tags
 ollama ps
 ```
 
-If the server is off, run `ollama serve` in a second terminal. If the configured model is missing, run `ollama pull llama3.1:8b`. Keep the existing processed validation split, fitted model, calibrator and retrieval index available. **System status** shows which components are missing. Use Recorded evaluation if generation is slow or unavailable.
+If the server is off, run `ollama serve` in a second terminal. If the configured model is missing, run `ollama pull llama3.1:8b`. Keep the existing processed validation split, fitted model, calibrator and retrieval index available. **System Architecture** lists local components and their availability. Use Recorded demonstration if generation is slow or unavailable.
 
 ## Five-minute examiner walkthrough
 
-1. Open **Overview**. Read the four published measurements and compare the error counts captured by confidence gating versus seeded random routing. Both used the same escalation count.
-2. Open **Benchmark**. Show the multiclass three-seed comparison, the served XGBoost confusion matrix and recall for the smallest classes. Show validation-row p95 latency.
-3. Open **Flow analysis** and choose **Recorded evaluation**. Select the 200-flow pilot to show fallbacks, the compact-prompt validation trial to show accepted explanations, or the frozen test sample once complete. Choose **Tier 2** and inspect the analyst verdict, signed SHAP evidence where saved, retrieved passages and human-review status. Download the filtered JSON or CSV.
-4. Switch to **Live inference** and choose **Validation sample**. Check **Show one direct and one escalated flow**. Leave **Explanation first** and **Compact schema-guided prompt** selected. Click **Analyze flows**. Show confidence, entropy, the Tier-1 prediction and the separately validated Tier-2 verdict. This pair demonstrates both routes and prefers a benign direct verdict and an attack-class escalation when both are available. It is an illustrative sample.
-5. Open **Research evidence**. Show raw-versus-calibrated metrics, the fallback and retrieval evidence, and the unseen-class outcomes. Explain that the prompt trial used non-test rows and that human review remains part of the research protocol.
+1. Open **Overview**. Switch the traffic distribution to **Attack families**, then compare the two error-capture bars. The two policies used the same escalation count.
+2. In **Traffic Analysis**, choose **Recorded demonstration** and **Curated walkthrough**. The five cases use genuine results from local test and validation recordings. Select a case in the queue and click **Investigate selected flow**.
+3. In **Threat Investigation**, show the direct normal and attack decisions, uncertainty, a validated explanation, and a human-review fallback. Switch the attribution and evidence tabs on an escalated case. Older recordings omit individual entropy, which is shown as not measured.
+4. Open **Export** to download the selected run as JSON or CSV. The route and decision filters apply to both downloads. An exported JSON can be imported from Recorded demonstration on another machine. Imported records retain evidence IDs. Full saved passages and SHAP require the original local recording artifacts.
+5. Back in **Traffic Analysis**, choose **Live inference**, **Validation sample**, and **Show one direct and one escalated flow**. Click **Analyze flows**. The pair is illustrative. The default explanation-first policy preserves the Tier-1 class while showing the validated Tier-2 suggestion separately.
+6. In **Research Analytics**, show the baseline comparison, normalized or raw confusion matrix, calibration curve, and completed experiment results. Use **System Architecture** to explain the gate paths and verify the local services.
 
 ## Result interpretation
 
@@ -41,7 +42,7 @@ If the server is off, run `ollama serve` in a second terminal. If the configured
 - [ ] Open each workspace and check there are no red exceptions or missing figures.
 - [ ] Replay a recorded Tier-2 flow and export a filtered file.
 - [ ] Check Ollama in System status and run the two-flow validation walkthrough.
-- [ ] Keep the Recorded evaluation tab and the review handout open before screen sharing.
+- [ ] Keep the Recorded demonstration page and the review handout open before screen sharing.
 - [ ] Use `make test` and `make lint` on the pushed `master` commit.
 - [ ] Keep captures, private run logs, raw LLM responses, rating sheets, trained artifacts and exported records local.
 - [ ] If time allows, collect the independent reviews locally and run the scoring targets.

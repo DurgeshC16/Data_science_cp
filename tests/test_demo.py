@@ -26,9 +26,9 @@ def test_demo_renders_without_flow_files_or_model_artifacts(
         "Tier-1 benchmark report unavailable" in element.value
         for element in app.warning
     )
-    app.sidebar.radio[0].set_value("Flow analysis").run()
+    app.sidebar.radio[0].set_value("Traffic Analysis").run()
     assert not app.exception
     assert any(
-        "Per-flow replay requires the original local JSONL" in element.value
+        "Per-flow replay requires a genuine local recording" in element.value
         for element in app.info
     )

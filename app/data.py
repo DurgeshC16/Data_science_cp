@@ -6,6 +6,7 @@ import csv
 import io
 import json
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO
 
@@ -81,15 +82,38 @@ def read_upload(
     return frame, truncated
 
 
-def read_recording(path: Path, sample_dir: Path) -> tuple[list[dict], dict]:
-    """Load schema-checked recorded outputs and optional original Tier-2 evidence."""
-    records = [
-        OutputRecord.model_validate_json(line).model_dump(mode="json")
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+@dataclass(frozen=True)
+class FlowRun:
+    """A labeled analysis run with schema-checked records and optional evidence."""
+
+    label: str
+    records: list[dict]
+    details: dict
+    stats: dict
+    cases: dict[str, tuple[str, str]]
+
+
+def decode_records(payload: str) -> list[dict]:
+    """Validate an exported JSON array or a newline-delimited record file."""
+    if payload.lstrip().startswith("["):
+        records = [
+            OutputRecord.model_validate(item).model_dump(mode="json")
+            for item in json.loads(payload)
+        ]
+    else:
+        records = [
+            OutputRecord.model_validate_json(line).model_dump(mode="json")
+            for line in payload.splitlines()
+            if line.strip()
+        ]
     if not records or len({r["flow_id"] for r in records}) != len(records):
         raise ValueError("The recording is empty or has duplicate records.")
+    return records
+
+
+def read_recording(path: Path, sample_dir: Path) -> tuple[list[dict], dict]:
+    """Load schema-checked recorded outputs and optional original Tier-2 evidence."""
+    records = decode_records(path.read_text(encoding="utf-8"))
     details = {}
     for record in records:
         key = record["flow_id"]
@@ -110,6 +134,63 @@ def read_recording(path: Path, sample_dir: Path) -> tuple[list[dict], dict]:
                 ),
             }
     return records, details
+
+
+def curate_recordings(frozen: FlowRun, validation: FlowRun) -> FlowRun:
+    """Choose distinct illustrative cases from existing outputs without changing them."""
+
+    def accepted(run: FlowRun, record: dict) -> bool:
+        answer = run.details.get(record["flow_id"], {}).get("tier2_output", {})
+        return bool(answer and not answer.get("fallback_used"))
+
+    def fallback(run: FlowRun, record: dict) -> bool:
+        answer = run.details.get(record["flow_id"], {}).get("tier2_output", {})
+        return bool(
+            answer.get("fallback_used")
+            or record["final_classification"] == "Needs Human Review"
+        )
+
+    specs = [
+        (
+            "Normal traffic",
+            frozen,
+            lambda r: r["tier_reached"] == 1 and r["final_classification"] == "Normal",
+        ),
+        (
+            "Detected attack",
+            frozen,
+            lambda r: r["tier_reached"] == 1 and r["final_classification"] != "Normal",
+        ),
+        (
+            "Uncertain flow",
+            frozen,
+            lambda r: r["tier_reached"] == 2
+            and bool(frozen.details.get(r["flow_id"], {}).get("shap_features")),
+        ),
+        ("Accepted Tier-2 explanation", validation, lambda r: accepted(validation, r)),
+        ("Human-review fallback", frozen, lambda r: fallback(frozen, r)),
+    ]
+    records: list[dict] = []
+    details = {}
+    cases: dict[str, tuple[str, str]] = {}
+    for name, run, criterion in specs:
+        candidates = (
+            sorted(run.records, key=lambda row: row["confidence"])
+            if name == "Uncertain flow"
+            else run.records
+        )
+        if name == "Accepted Tier-2 explanation":
+            candidates = sorted(
+                candidates, key=lambda row: row["attack_technique"] is None
+            )
+        for record in candidates:
+            key = record["flow_id"]
+            if key not in cases and criterion(record):
+                records.append(record)
+                details[key] = run.details.get(key, {})
+                cases[key] = (name, run.label)
+                break
+    return FlowRun("Curated walkthrough", records, details, {}, cases)
 
 
 def export_records(records: list[dict]) -> tuple[str, str]:

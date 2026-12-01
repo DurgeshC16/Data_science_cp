@@ -8,7 +8,15 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from app.data import export_records, read_report, read_upload, selected_run
+from app.data import (
+    FlowRun,
+    curate_recordings,
+    decode_records,
+    export_records,
+    read_report,
+    read_upload,
+    selected_run,
+)
 from src.config import PROJECT_ROOT, load_config
 
 
@@ -23,12 +31,14 @@ def test_overview_matches_benchmark_and_routes_to_research() -> None:
     assert not app.exception
     cards = {m.label: m.value for m in app.metric}
     assert cards["Tier-1 macro-F1"] == f"{fit['test']['macro_f1']:.2%}"
-    app.sidebar.radio[0].set_value("Research evidence").run()
-    assert app.title[0].value == "Research evidence"
+    assert cards["Test flows"] == f"{fit['test']['n_samples']:,}"
+    app.sidebar.radio[0].set_value("Research Analytics").run()
+    assert app.title[0].value == "Research Analytics"
     assert not app.exception
-    app.sidebar.radio[0].set_value("Benchmark").run()
+    assert any(item.value == "Confusion matrix" for item in app.subheader)
+    app.sidebar.radio[0].set_value("System Architecture").run()
+    assert any(item.label == "Inspect a stage" for item in app.radio)
     assert not app.exception
-    assert app.title[0].value == "Model benchmark"
 
 
 def test_upload_respects_cap_and_rejects_id_collisions() -> None:
@@ -74,27 +84,34 @@ def test_recorded_mode_validates_and_exports_without_an_llm(
         json.dumps(json.loads(json_data)[0]), encoding="utf8"
     )
     app = AppTest.from_file(str(PROJECT_ROOT / "app/demo.py"), default_timeout=20).run()
-    app.sidebar.radio[0].set_value("Flow analysis").run()
+    app.sidebar.radio[0].set_value("Traffic Analysis").run()
     assert not app.exception
-    assert app.selectbox[0].value == "200-flow real-model pilot"
+    assert app.selectbox[0].value == "Curated walkthrough"
     assert {m.label: m.value for m in app.metric}["Scored flows"] == "1"
+    next(b for b in app.button if b.label == "Investigate selected flow").click().run()
+    assert app.title[0].value == "Threat Investigation"
+    assert not app.exception
+    app.sidebar.radio[0].set_value("Export").run()
     initial_downloads = [button.proto.id for button in app.get("download_button")]
+    assert len(initial_downloads) == 2
     (directory / "zeroday.jsonl").write_text(
         json.dumps({**record, "flow_id": "other-record"}), encoding="utf8"
     )
-    app.run()
+    app.sidebar.radio[0].set_value("Traffic Analysis").run()
     app.selectbox[0].set_value("47-flow unseen-class holdout").run()
     assert not app.exception
-    assert len(initial_downloads) == 2
+    next(b for b in app.button if b.label == "Export this run").click().run()
+    assert app.title[0].value == "Export"
     assert all(
         button.proto.id not in initial_downloads
         for button in app.get("download_button")
     )
+    app.sidebar.radio[0].set_value("Traffic Analysis").run()
     next(x for x in app.radio if x.label == "Demonstration mode").set_value(
         "Live inference"
     ).run()
     assert not app.exception
-    assert app.button[0].label == "Analyze flows"
+    assert next(b for b in app.button if b.label == "Analyze flows")
 
 
 def test_upload_uses_cicids2017_header_deduplication() -> None:
@@ -105,3 +122,55 @@ def test_upload_uses_cicids2017_header_deduplication() -> None:
     frame, _ = read_upload(csv, 5, "cicids2017")
     assert frame.columns.tolist() == ["flow_id", "fwd_header_length", "flow_duration"]
     assert frame["fwd_header_length"].tolist() == [10]
+
+
+def test_curated_walkthrough_preserves_genuine_record_shapes() -> None:
+    """Illustrative selection keeps outputs unchanged and tracks source separately."""
+    fixture = {
+        "explanation": "Evidence for testing.",
+        "attack_technique": None,
+        "confidence": 0.75,
+        "recommended_action": "Review evidence.",
+        "evidence_used": [],
+        "llm_invoked": False,
+    }
+    frozen_records = [
+        {
+            **fixture,
+            "flow_id": key,
+            "tier_reached": tier,
+            "final_classification": verdict,
+        }
+        for key, tier, verdict in [
+            ("benign", 1, "Normal"),
+            ("attack", 1, "DoS"),
+            ("uncertain", 2, "Likely Benign"),
+            ("fallback", 2, "Needs Human Review"),
+        ]
+    ]
+    accepted_record = {
+        **fixture,
+        "flow_id": "accepted",
+        "tier_reached": 2,
+        "final_classification": "Likely Malicious",
+    }
+    frozen = FlowRun(
+        "Frozen test", frozen_records, {"uncertain": {"shap_features": [{}]}}, {}, {}
+    )
+    validation = FlowRun(
+        "Validation",
+        [accepted_record],
+        {"accepted": {"tier2_output": {"fallback_used": False}}},
+        {},
+        {},
+    )
+    run = curate_recordings(frozen, validation)
+    assert [r["flow_id"] for r in run.records] == [
+        "benign",
+        "attack",
+        "uncertain",
+        "accepted",
+        "fallback",
+    ]
+    assert run.cases["accepted"] == ("Accepted Tier-2 explanation", "Validation")
+    assert decode_records(export_records(run.records)[0]) == run.records
