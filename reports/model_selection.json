@@ -1,0 +1,13 @@
+{
+  "git_commit": "ee92f7067250750bed914eca0524523564484d92",
+  "dataset": "cicids2017",
+  "task": "multiclass",
+  "seed": 42,
+  "values": {
+    "model": "xgboost"
+  },
+  "source_sha256": {
+    "tier1_benchmark.json": "2b89029606837e0bd52a37f610d929c4ba27a74f4136e9aebc6bdef45f37c55b"
+  },
+  "config_sha256": "b6d6dd205f2f3f5e91e1af5b1ed390fa23a19700c1fb6af7042bd1da81f141ba"
+}

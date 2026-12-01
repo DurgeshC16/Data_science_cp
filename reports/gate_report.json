@@ -1,0 +1,1359 @@
+{
+  "git_commit": "ab526ee599fb2fb51ae7bf9dab9e6a8695d12d68",
+  "config": {
+    "project_name": "cascade-xid",
+    "seed": 42,
+    "paths": {
+      "raw": "data\\raw",
+      "interim": "data\\interim",
+      "processed": "data\\processed",
+      "kb": "data\\kb",
+      "models": "models",
+      "reports": "reports",
+      "figures": "reports\\figures"
+    },
+    "data": {
+      "dataset": "cicids2017",
+      "raw_glob": "*.csv",
+      "label_column": "label",
+      "flow_id_column": null,
+      "drop_columns": [],
+      "dev_sample": null,
+      "label_map": "configs\\label_map.yaml"
+    },
+    "split": {
+      "train": 0.6,
+      "val": 0.1,
+      "calibration": 0.1,
+      "test": 0.2,
+      "stratify": true
+    },
+    "preprocess": {
+      "impute_strategy": "median",
+      "max_column_missing_fraction": 0.3,
+      "drop_constant_columns": true,
+      "drop_duplicate_rows": true,
+      "scaling": "standard",
+      "class_weighting": "balanced",
+      "identifier_patterns": [
+        "(^|_)ip(_|$)",
+        "(^|_)ips?$",
+        "(^|_)flow_id(_|$)",
+        "(^|_)timestamp(_|$)",
+        "(^|_)mac(_|$)",
+        "(^|_)address(_|$)",
+        "(^|_)src(_|$)",
+        "(^|_)dst(_|$)",
+        "(^|_)host(_|$)"
+      ],
+      "extra_identifier_columns": [],
+      "zeroday_classes": [
+        "Other",
+        "Infiltration"
+      ],
+      "zeroday_max_classes": 2
+    },
+    "tier1": {
+      "model": "xgboost",
+      "calibration": "isotonic",
+      "families": [
+        "random_forest",
+        "xgboost",
+        "mlp"
+      ],
+      "tasks": [
+        "binary",
+        "multiclass"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "n_jobs": -1,
+      "inference_n_jobs": 1,
+      "optuna": {
+        "train_sample_cap": 50000,
+        "n_trials": 20,
+        "time_budget_seconds": 600.0
+      },
+      "selection": {
+        "metric": "macro_f1",
+        "max_p95_latency_ms": 25.0,
+        "tie_breaker": "accuracy"
+      },
+      "benchmark": {
+        "latency_calls": 1000,
+        "warmup_calls": 50,
+        "batch_size": 1024,
+        "throughput_max_rows": 50000,
+        "torch_threads": 1
+      },
+      "random_forest": {
+        "n_estimators_max": 500,
+        "max_depth_max": 40,
+        "min_samples_leaf_max": 20
+      },
+      "xgboost": {
+        "n_estimators_max": 500,
+        "max_depth_max": 10,
+        "learning_rate_min": 0.01,
+        "learning_rate_max": 0.3
+      },
+      "mlp": {
+        "hidden_layer_options": [
+          [
+            64,
+            32
+          ],
+          [
+            128,
+            64
+          ],
+          [
+            128,
+            64,
+            32
+          ]
+        ],
+        "epochs": 60,
+        "batch_size": 256,
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "dropout": 0.1,
+        "patience": 8
+      }
+    },
+    "gate": {
+      "max_prob_threshold": 0.75,
+      "entropy_threshold": 1.0,
+      "target_escalation_rate_min": 0.05,
+      "target_escalation_rate_max": 0.15,
+      "use_calibrated_probabilities": true,
+      "calibrator_fit_split": "calibration",
+      "threshold_fit_split": "val",
+      "grid_steps": 101,
+      "entropy_base": "natural"
+    },
+    "shap": {
+      "top_k_features": 3,
+      "benchmark_calls": 100,
+      "benchmark_warmup_calls": 10,
+      "feature_dictionary_path": "configs\\feature_dictionary.yaml",
+      "attack_lookup_path": "configs\\attack_lookup.yaml"
+    },
+    "rag": {
+      "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "index_path": "models\\kb_index\\faiss.index",
+      "passages_path": "models\\kb_index\\documents.jsonl",
+      "top_k": 5,
+      "min_score": 0.0,
+      "serving_mode": "dense_unique",
+      "candidate_pool": 20,
+      "chunk_tokens": 300,
+      "overlap_tokens": 50,
+      "embedding_batch_size": 64,
+      "hybrid_alpha": 0.5,
+      "cve_path": "data\\kb\\cve_curated.csv",
+      "retrieval_eval_path": "data\\kb\\retrieval_eval.csv",
+      "retrieval_report_path": "reports\\retrieval_eval.json"
+    },
+    "llm": {
+      "backend": "ollama",
+      "base_url": "http://localhost:11434",
+      "model": "llama3.1:8b",
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "timeout_seconds": 120,
+      "require_grounded_ids": true,
+      "max_retries": 2,
+      "cache_path": "models\\tier2_cache.json"
+    },
+    "pipeline": {
+      "batch_size": 256,
+      "tier2_concurrency": 4,
+      "run_stats_path": "reports\\run_stats.json"
+    },
+    "eval": {
+      "sample_cap": 2000,
+      "calibration_bins": 15,
+      "bootstrap_resamples": 1000,
+      "confidence_level": 0.95,
+      "metrics": [
+        "accuracy",
+        "macro_f1",
+        "per_class_recall",
+        "escalation_rate",
+        "tier2_latency_ms"
+      ]
+    }
+  },
+  "dataset": "cicids2017",
+  "generated_at": "2026-11-28T12:35:32+00:00",
+  "threshold_fit_split": "val",
+  "calibrator_fit_split": "calibration",
+  "target_escalation_rate": {
+    "min": 0.05,
+    "max": 0.15
+  },
+  "policy": "escalate when max_probability < max_prob_threshold OR entropy > entropy_threshold",
+  "entropy_base": "natural",
+  "grid_steps": 101,
+  "runs": [
+    {
+      "task": "multiclass",
+      "family": "xgboost",
+      "seed": 42,
+      "calibrated_probabilities": true,
+      "calibrator_path": "models\\tier1\\cicids2017_multiclass_xgboost_seed42_calibrator.joblib",
+      "entropy_base": "natural",
+      "thresholds": {
+        "max_prob_threshold": 0.9999523936038685,
+        "entropy_threshold": 0.00052140998812787,
+        "achieved_rate": 0.09999960353802664,
+        "tie_cutoff": 0.8398450112480363,
+        "level": 0.1,
+        "target_min": 0.05,
+        "target_max": 0.15,
+        "target_midpoint": 0.1,
+        "in_band": true,
+        "grid_steps": 101,
+        "candidates_evaluated": 101,
+        "criterion": "escalation rate inside the target band, closest to the band midpoint (ties broken by the lower rate)",
+        "sweep": [
+          {
+            "tie_cutoff": -1.0,
+            "level": 0.0,
+            "max_prob_threshold": 0.4096813789613809,
+            "entropy_threshold": 1.2437959774403082,
+            "escalation_rate": 0.0
+          },
+          {
+            "tie_cutoff": -1.0,
+            "level": 0.01,
+            "max_prob_threshold": 0.974225622951681,
+            "entropy_threshold": 0.12031615940066612,
+            "escalation_rate": 0.010200966574291027
+          },
+          {
+            "tie_cutoff": 0.9061655112860377,
+            "level": 0.02,
+            "max_prob_threshold": 0.9931834662799128,
+            "entropy_threshold": 0.04079687354538071,
+            "escalation_rate": 0.02000150655549873
+          },
+          {
+            "tie_cutoff": 0.4304834644196262,
+            "level": 0.03,
+            "max_prob_threshold": 0.9992019154030326,
+            "entropy_threshold": 0.00649073966991129,
+            "escalation_rate": 0.030000277523381344
+          },
+          {
+            "tie_cutoff": 0.12856497778403944,
+            "level": 0.04,
+            "max_prob_threshold": 0.9999523888144651,
+            "entropy_threshold": 0.0005214576544041913,
+            "escalation_rate": 0.03999904849126396
+          },
+          {
+            "tie_cutoff": 0.7253510798089214,
+            "level": 0.05,
+            "max_prob_threshold": 0.9999523888144651,
+            "entropy_threshold": 0.0005214576544041913,
+            "escalation_rate": 0.05000178407888008
+          },
+          {
+            "tie_cutoff": 0.09792624487776809,
+            "level": 0.06,
+            "max_prob_threshold": 0.9999523936038685,
+            "entropy_threshold": 0.00052140998812787,
+            "escalation_rate": 0.06000055504676269
+          },
+          {
+            "tie_cutoff": 0.28068979660644383,
+            "level": 0.07,
+            "max_prob_threshold": 0.9999523936038685,
+            "entropy_threshold": 0.00052140998812787,
+            "escalation_rate": 0.0699993260146453
+          },
+          {
+            "tie_cutoff": 0.46727166356115735,
+            "level": 0.08,
+            "max_prob_threshold": 0.9999523936038685,
+            "entropy_threshold": 0.00052140998812787,
+            "escalation_rate": 0.07999809698252792
+          },
+          {
+            "tie_cutoff": 0.6534911390207251,
+            "level": 0.09,
+            "max_prob_threshold": 0.9999523936038685,
+            "entropy_threshold": 0.00052140998812787,
+            "escalation_rate": 0.09000083257014403
+          },
+          {
+            "tie_cutoff": 0.8398450112480363,
+            "level": 0.1,
+            "max_prob_threshold": 0.9999523936038685,
+            "entropy_threshold": 0.00052140998812787,
+            "escalation_rate": 0.09999960353802664
+          },
+          {
+            "tie_cutoff": 0.2221843593808124,
+            "level": 0.11,
+            "max_prob_threshold": 0.999952394553937,
+            "entropy_threshold": 0.0005214005325659681,
+            "escalation_rate": 0.10999837450590927
+          },
+          {
+            "tie_cutoff": 0.005420893628127103,
+            "level": 0.12,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.12000111009352538
+          },
+          {
+            "tie_cutoff": 0.016886900290050934,
+            "level": 0.13,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.129999881061408
+          },
+          {
+            "tie_cutoff": 0.028240367950295248,
+            "level": 0.14,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.1399986520292906
+          },
+          {
+            "tie_cutoff": 0.039982347114025124,
+            "level": 0.15,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.15000138761690673
+          },
+          {
+            "tie_cutoff": 0.05153763052131952,
+            "level": 0.16,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.16000015858478933
+          },
+          {
+            "tie_cutoff": 0.06257143654409503,
+            "level": 0.17,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.16999892955267196
+          },
+          {
+            "tie_cutoff": 0.07387560029710827,
+            "level": 0.18,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.18000166514028806
+          },
+          {
+            "tie_cutoff": 0.08522537927517682,
+            "level": 0.19,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.1900004361081707
+          },
+          {
+            "tie_cutoff": 0.09651058480182742,
+            "level": 0.2,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.1999992070760533
+          },
+          {
+            "tie_cutoff": 0.10825660814304221,
+            "level": 0.21,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.21000194266366942
+          },
+          {
+            "tie_cutoff": 0.11958852981071234,
+            "level": 0.22,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.22000071363155202
+          },
+          {
+            "tie_cutoff": 0.13079759141364516,
+            "level": 0.23,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.22999948459943464
+          },
+          {
+            "tie_cutoff": 0.14200670490073522,
+            "level": 0.24,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.23999825556731727
+          },
+          {
+            "tie_cutoff": 0.15316251085815197,
+            "level": 0.25,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.25000099115493335
+          },
+          {
+            "tie_cutoff": 0.16434341243551442,
+            "level": 0.26,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.259999762122816
+          },
+          {
+            "tie_cutoff": 0.17580076739059894,
+            "level": 0.27,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.2699985330906986
+          },
+          {
+            "tie_cutoff": 0.18666631327352246,
+            "level": 0.28,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.2800012686783147
+          },
+          {
+            "tie_cutoff": 0.19772662262011773,
+            "level": 0.29,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.29000003964619736
+          },
+          {
+            "tie_cutoff": 0.20910973630019086,
+            "level": 0.3,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.29999881061407996
+          },
+          {
+            "tie_cutoff": 0.22032622030432922,
+            "level": 0.31,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.31000154620169607
+          },
+          {
+            "tie_cutoff": 0.23195486142657565,
+            "level": 0.32,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.32000031716957866
+          },
+          {
+            "tie_cutoff": 0.24286879333973532,
+            "level": 0.33,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.3299990881374613
+          },
+          {
+            "tie_cutoff": 0.2538007079930344,
+            "level": 0.34,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.3400018237250774
+          },
+          {
+            "tie_cutoff": 0.2649579331847682,
+            "level": 0.35000000000000003,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.35000059469296
+          },
+          {
+            "tie_cutoff": 0.27656468628403025,
+            "level": 0.36,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.3599993656608426
+          },
+          {
+            "tie_cutoff": 0.28765859974243047,
+            "level": 0.37,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.36999813662872527
+          },
+          {
+            "tie_cutoff": 0.2988777420043814,
+            "level": 0.38,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.3800008722163414
+          },
+          {
+            "tie_cutoff": 0.3099886124649093,
+            "level": 0.39,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.389999643184224
+          },
+          {
+            "tie_cutoff": 0.32094442203294166,
+            "level": 0.4,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.3999984141521066
+          },
+          {
+            "tie_cutoff": 0.332310131249371,
+            "level": 0.41000000000000003,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.41000114973972274
+          },
+          {
+            "tie_cutoff": 0.34401055978555195,
+            "level": 0.42,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.41999992070760533
+          },
+          {
+            "tie_cutoff": 0.3558830551976502,
+            "level": 0.43,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.42999869167548793
+          },
+          {
+            "tie_cutoff": 0.3667269309025517,
+            "level": 0.44,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.44000142726310404
+          },
+          {
+            "tie_cutoff": 0.37769932980565957,
+            "level": 0.45,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.4500001982309867
+          },
+          {
+            "tie_cutoff": 0.38889238858984354,
+            "level": 0.46,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.4599989691988693
+          },
+          {
+            "tie_cutoff": 0.400240917879878,
+            "level": 0.47000000000000003,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.4700017047864854
+          },
+          {
+            "tie_cutoff": 0.41150572314642003,
+            "level": 0.48,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.480000475754368
+          },
+          {
+            "tie_cutoff": 0.4230609526709604,
+            "level": 0.49,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.48999924672225065
+          },
+          {
+            "tie_cutoff": 0.4345307834593708,
+            "level": 0.5,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.5000019823098667
+          },
+          {
+            "tie_cutoff": 0.445950970911395,
+            "level": 0.51,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.5100007532777494
+          },
+          {
+            "tie_cutoff": 0.4570738231768194,
+            "level": 0.52,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.519999524245632
+          },
+          {
+            "tie_cutoff": 0.4685932253622025,
+            "level": 0.53,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.5299982952135146
+          },
+          {
+            "tie_cutoff": 0.47980346931478723,
+            "level": 0.54,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.5400010308011307
+          },
+          {
+            "tie_cutoff": 0.4913391067433667,
+            "level": 0.55,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.5499998017690133
+          },
+          {
+            "tie_cutoff": 0.5026371534082138,
+            "level": 0.56,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.5599985727368959
+          },
+          {
+            "tie_cutoff": 0.5143006667934025,
+            "level": 0.5700000000000001,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.570001308324512
+          },
+          {
+            "tie_cutoff": 0.5257156523882687,
+            "level": 0.58,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.5800000792923947
+          },
+          {
+            "tie_cutoff": 0.5369478693637807,
+            "level": 0.59,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.5899988502602773
+          },
+          {
+            "tie_cutoff": 0.5478962013642582,
+            "level": 0.6,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.6000015858478934
+          },
+          {
+            "tie_cutoff": 0.5595468286352318,
+            "level": 0.61,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.610000356815776
+          },
+          {
+            "tie_cutoff": 0.5711456740558752,
+            "level": 0.62,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.6199991277836586
+          },
+          {
+            "tie_cutoff": 0.5823023364533112,
+            "level": 0.63,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.6300018633712747
+          },
+          {
+            "tie_cutoff": 0.5937380186694664,
+            "level": 0.64,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.6400006343391573
+          },
+          {
+            "tie_cutoff": 0.6047765967072692,
+            "level": 0.65,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.6499994053070399
+          },
+          {
+            "tie_cutoff": 0.6162766899657384,
+            "level": 0.66,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.6599981762749226
+          },
+          {
+            "tie_cutoff": 0.6277353565761228,
+            "level": 0.67,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.6700009118625387
+          },
+          {
+            "tie_cutoff": 0.6385591330058858,
+            "level": 0.68,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.6799996828304213
+          },
+          {
+            "tie_cutoff": 0.6498655075407751,
+            "level": 0.6900000000000001,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.6899984537983039
+          },
+          {
+            "tie_cutoff": 0.6609380338433927,
+            "level": 0.7000000000000001,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.70000118938592
+          },
+          {
+            "tie_cutoff": 0.6726888921970259,
+            "level": 0.71,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.7099999603538026
+          },
+          {
+            "tie_cutoff": 0.6839517129757106,
+            "level": 0.72,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.7199987313216852
+          },
+          {
+            "tie_cutoff": 0.6954591608256432,
+            "level": 0.73,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.7300014669093013
+          },
+          {
+            "tie_cutoff": 0.7066516915570055,
+            "level": 0.74,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.740000237877184
+          },
+          {
+            "tie_cutoff": 0.7181254191120986,
+            "level": 0.75,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.7499990088450667
+          },
+          {
+            "tie_cutoff": 0.7293635860864088,
+            "level": 0.76,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.7600017444326828
+          },
+          {
+            "tie_cutoff": 0.7406161843475226,
+            "level": 0.77,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.7700005154005654
+          },
+          {
+            "tie_cutoff": 0.751985837617678,
+            "level": 0.78,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.779999286368448
+          },
+          {
+            "tie_cutoff": 0.7634058368106172,
+            "level": 0.79,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.7899980573363306
+          },
+          {
+            "tie_cutoff": 0.7746578302447595,
+            "level": 0.8,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.8000007929239467
+          },
+          {
+            "tie_cutoff": 0.7859809745146565,
+            "level": 0.81,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.8099995638918294
+          },
+          {
+            "tie_cutoff": 0.7970536946778648,
+            "level": 0.8200000000000001,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.819998334859712
+          },
+          {
+            "tie_cutoff": 0.8084235068210444,
+            "level": 0.8300000000000001,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.8300010704473281
+          },
+          {
+            "tie_cutoff": 0.8194964828076897,
+            "level": 0.84,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.8399998414152107
+          },
+          {
+            "tie_cutoff": 0.8307507213858841,
+            "level": 0.85,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.8499986123830933
+          },
+          {
+            "tie_cutoff": 0.8423188290571145,
+            "level": 0.86,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.8600013479707094
+          },
+          {
+            "tie_cutoff": 0.8538097532304598,
+            "level": 0.87,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.870000118938592
+          },
+          {
+            "tie_cutoff": 0.8652193489213474,
+            "level": 0.88,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.8799988899064746
+          },
+          {
+            "tie_cutoff": 0.8765708799650131,
+            "level": 0.89,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.8900016254940908
+          },
+          {
+            "tie_cutoff": 0.8878566568180457,
+            "level": 0.9,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.9000003964619734
+          },
+          {
+            "tie_cutoff": 0.8987662649029443,
+            "level": 0.91,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.909999167429856
+          },
+          {
+            "tie_cutoff": 0.9100074640668107,
+            "level": 0.92,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.9200019030174721
+          },
+          {
+            "tie_cutoff": 0.9215985305836387,
+            "level": 0.93,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.9300006739853547
+          },
+          {
+            "tie_cutoff": 0.9328637735412166,
+            "level": 0.9400000000000001,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.9399994449532373
+          },
+          {
+            "tie_cutoff": 0.9440487914722668,
+            "level": 0.9500000000000001,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.9499982159211199
+          },
+          {
+            "tie_cutoff": 0.9549703530393368,
+            "level": 0.96,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.960000951508736
+          },
+          {
+            "tie_cutoff": 0.9664421569425466,
+            "level": 0.97,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.9699997224766187
+          },
+          {
+            "tie_cutoff": 0.9775659794501571,
+            "level": 0.98,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": -0.0,
+            "escalation_rate": 0.9799984934445013
+          },
+          {
+            "tie_cutoff": 0.9887322361610509,
+            "level": 0.99,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 0.9900012290321174
+          },
+          {
+            "tie_cutoff": 0.9999994686439162,
+            "level": 1.0,
+            "max_prob_threshold": 1.0,
+            "entropy_threshold": 0.0,
+            "escalation_rate": 1.0
+          }
+        ]
+      },
+      "placeholder_thresholds": {
+        "max_prob_threshold": 0.75,
+        "entropy_threshold": 1.0,
+        "escalation_rate_on_fit_split": 0.0006581268757607114,
+        "note": "config placeholders, not FITTED thresholds"
+      },
+      "val": {
+        "n_flows": 252231,
+        "n_escalated": 25223,
+        "escalation_rate": 0.09999960353802664,
+        "accuracy_all": 0.9990921020810289,
+        "accuracy_tier1_only": 0.9999911897378067,
+        "accuracy_escalated": 0.9910002775244816,
+        "error_capture_rate": 0.9912663755458515,
+        "per_class": {
+          "Botnet/Mirai": {
+            "n": 196,
+            "escalated": 103,
+            "escalation_rate": 0.5255102040816326
+          },
+          "BruteForce": {
+            "n": 915,
+            "escalated": 24,
+            "escalation_rate": 0.02622950819672131
+          },
+          "DDoS": {
+            "n": 12801,
+            "escalated": 239,
+            "escalation_rate": 0.018670416373720803
+          },
+          "DoS": {
+            "n": 19375,
+            "escalated": 2002,
+            "escalation_rate": 0.10332903225806452
+          },
+          "Normal": {
+            "n": 209648,
+            "escalated": 18307,
+            "escalation_rate": 0.08732255971914829
+          },
+          "PortScan/Recon": {
+            "n": 9082,
+            "escalated": 4528,
+            "escalation_rate": 0.4985685972252808
+          },
+          "WebAttack": {
+            "n": 214,
+            "escalated": 20,
+            "escalation_rate": 0.09345794392523364
+          }
+        },
+        "escalation_rate_ci": [
+          0.09884946735333881,
+          0.10123269939063795
+        ],
+        "profiles": {
+          "p05": {
+            "n_escalated": 12612,
+            "escalation_rate": 0.05000178407888008,
+            "n_tier1_errors": 229,
+            "n_errors_captured": 226,
+            "escalation_rate_ci": [
+              0.049176944943325765,
+              0.05087449599771638
+            ],
+            "error_capture_rate": 0.9868995633187773,
+            "error_capture_rate_ci": [
+              0.9737991266375546,
+              1.0
+            ]
+          },
+          "p10": {
+            "n_escalated": 25223,
+            "escalation_rate": 0.09999960353802664,
+            "n_tier1_errors": 229,
+            "n_errors_captured": 227,
+            "escalation_rate_ci": [
+              0.09881388489123066,
+              0.1011177254183665
+            ],
+            "error_capture_rate": 0.9912663755458515,
+            "error_capture_rate_ci": [
+              0.9781659388646288,
+              1.0
+            ]
+          },
+          "p15": {
+            "n_escalated": 37835,
+            "escalation_rate": 0.15000138761690673,
+            "n_tier1_errors": 229,
+            "n_errors_captured": 227,
+            "escalation_rate_ci": [
+              0.14863656727364993,
+              0.15136531592072347
+            ],
+            "error_capture_rate": 0.9912663755458515,
+            "error_capture_rate_ci": [
+              0.9781659388646288,
+              1.0
+            ]
+          }
+        },
+        "entropy_mean": 0.0032659717103285715,
+        "max_probability_mean": 0.9990754644762619
+      },
+      "test": {
+        "n_flows": 504463,
+        "n_escalated": 50318,
+        "escalation_rate": 0.09974567014825667,
+        "accuracy_all": 0.9991357146113788,
+        "accuracy_tier1_only": 0.9999933941802728,
+        "accuracy_escalated": 0.9913947295202512,
+        "error_capture_rate": 0.9931192660550459,
+        "per_class": {
+          "Botnet/Mirai": {
+            "n": 390,
+            "escalated": 223,
+            "escalation_rate": 0.5717948717948718
+          },
+          "BruteForce": {
+            "n": 1831,
+            "escalated": 52,
+            "escalation_rate": 0.028399781540142
+          },
+          "DDoS": {
+            "n": 25603,
+            "escalated": 517,
+            "escalation_rate": 0.020192946139124323
+          },
+          "DoS": {
+            "n": 38749,
+            "escalated": 3912,
+            "escalation_rate": 0.1009574440630726
+          },
+          "Normal": {
+            "n": 419297,
+            "escalated": 36291,
+            "escalation_rate": 0.08655201444322282
+          },
+          "PortScan/Recon": {
+            "n": 18164,
+            "escalated": 9266,
+            "escalation_rate": 0.5101299273287822
+          },
+          "WebAttack": {
+            "n": 429,
+            "escalated": 57,
+            "escalation_rate": 0.13286713286713286
+          }
+        },
+        "escalation_rate_ci": [
+          0.0989228645113715,
+          0.10059464222351293
+        ],
+        "profiles": {
+          "p05": {
+            "n_escalated": 25105,
+            "escalation_rate": 0.04976579055351929,
+            "n_tier1_errors": 436,
+            "n_errors_captured": 432,
+            "escalation_rate_ci": [
+              0.04917902799610675,
+              0.05039423109326155
+            ],
+            "error_capture_rate": 0.9908256880733946,
+            "error_capture_rate_ci": [
+              0.981651376146789,
+              0.9977064220183486
+            ]
+          },
+          "p10": {
+            "n_escalated": 50318,
+            "escalation_rate": 0.09974567014825667,
+            "n_tier1_errors": 436,
+            "n_errors_captured": 433,
+            "escalation_rate_ci": [
+              0.09890715473681916,
+              0.10054260669266131
+            ],
+            "error_capture_rate": 0.9931192660550459,
+            "error_capture_rate_ci": [
+              0.9839449541284404,
+              1.0
+            ]
+          },
+          "p15": {
+            "n_escalated": 76228,
+            "escalation_rate": 0.1511072169812256,
+            "n_tier1_errors": 436,
+            "n_errors_captured": 433,
+            "escalation_rate_ci": [
+              0.15013975256857293,
+              0.15207666369981546
+            ],
+            "error_capture_rate": 0.9931192660550459,
+            "error_capture_rate_ci": [
+              0.9839449541284404,
+              1.0
+            ]
+          }
+        },
+        "entropy_mean": 0.003354070746330362,
+        "max_probability_mean": 0.9990431066835487
+      },
+      "calibration": {
+        "n_flows": 252232,
+        "n_escalated": 25040,
+        "escalation_rate": 0.0992736845443877,
+        "accuracy_all": 0.9990683180563925,
+        "accuracy_tier1_only": 1.0,
+        "accuracy_escalated": 0.9906150159744409,
+        "error_capture_rate": 1.0,
+        "per_class": {
+          "Botnet/Mirai": {
+            "n": 195,
+            "escalated": 114,
+            "escalation_rate": 0.5846153846153846
+          },
+          "BruteForce": {
+            "n": 915,
+            "escalated": 25,
+            "escalation_rate": 0.0273224043715847
+          },
+          "DDoS": {
+            "n": 12802,
+            "escalated": 267,
+            "escalation_rate": 0.020856116231838775
+          },
+          "DoS": {
+            "n": 19375,
+            "escalated": 2087,
+            "escalation_rate": 0.10771612903225807
+          },
+          "Normal": {
+            "n": 209649,
+            "escalated": 17891,
+            "escalation_rate": 0.08533787425649537
+          },
+          "PortScan/Recon": {
+            "n": 9082,
+            "escalated": 4634,
+            "escalation_rate": 0.5102400352345299
+          },
+          "WebAttack": {
+            "n": 214,
+            "escalated": 22,
+            "escalation_rate": 0.102803738317757
+          }
+        },
+        "escalation_rate_ci": [
+          0.09812751752354974,
+          0.10050281090424688
+        ],
+        "profiles": {
+          "p05": {
+            "n_escalated": 12658,
+            "escalation_rate": 0.05018395762631228,
+            "n_tier1_errors": 235,
+            "n_errors_captured": 234,
+            "escalation_rate_ci": [
+              0.04935515715690317,
+              0.05106053157410638
+            ],
+            "error_capture_rate": 0.9957446808510638,
+            "error_capture_rate_ci": [
+              0.9872340425531915,
+              1.0
+            ]
+          },
+          "p10": {
+            "n_escalated": 25040,
+            "escalation_rate": 0.0992736845443877,
+            "n_tier1_errors": 235,
+            "n_errors_captured": 235,
+            "escalation_rate_ci": [
+              0.09809193520251198,
+              0.1003878373878017
+            ],
+            "error_capture_rate": 1.0,
+            "error_capture_rate_ci": [
+              1.0,
+              1.0
+            ]
+          },
+          "p15": {
+            "n_escalated": 37625,
+            "escalation_rate": 0.14916822607757937,
+            "n_tier1_errors": 235,
+            "n_errors_captured": 235,
+            "escalation_rate_ci": [
+              0.14780737574931016,
+              0.1505281843699451
+            ],
+            "error_capture_rate": 1.0,
+            "error_capture_rate_ci": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "entropy_mean": 0.003445725930582694,
+        "max_probability_mean": 0.9990176634604011
+      },
+      "zeroday": {
+        "n_flows": 47,
+        "n_escalated": 25,
+        "escalation_rate": 0.5319148936170213,
+        "accuracy_all": 0.0,
+        "accuracy_tier1_only": 0.0,
+        "accuracy_escalated": 0.0,
+        "error_capture_rate": 0.5319148936170213,
+        "per_class": {
+          "Botnet/Mirai": {
+            "n": 0,
+            "escalated": 0,
+            "escalation_rate": 0.0
+          },
+          "BruteForce": {
+            "n": 0,
+            "escalated": 0,
+            "escalation_rate": 0.0
+          },
+          "DDoS": {
+            "n": 0,
+            "escalated": 0,
+            "escalation_rate": 0.0
+          },
+          "DoS": {
+            "n": 0,
+            "escalated": 0,
+            "escalation_rate": 0.0
+          },
+          "Normal": {
+            "n": 0,
+            "escalated": 0,
+            "escalation_rate": 0.0
+          },
+          "PortScan/Recon": {
+            "n": 0,
+            "escalated": 0,
+            "escalation_rate": 0.0
+          },
+          "WebAttack": {
+            "n": 0,
+            "escalated": 0,
+            "escalation_rate": 0.0
+          },
+          "Infiltration": {
+            "n": 36,
+            "escalated": 14,
+            "escalation_rate": 0.3888888888888889
+          },
+          "Other": {
+            "n": 11,
+            "escalated": 11,
+            "escalation_rate": 1.0
+          }
+        },
+        "escalation_rate_ci": [
+          0.3829787234042553,
+          0.6808510638297872
+        ],
+        "profiles": {
+          "p05": {
+            "n_escalated": 8,
+            "escalation_rate": 0.1702127659574468,
+            "n_tier1_errors": 47,
+            "n_errors_captured": 8,
+            "escalation_rate_ci": [
+              0.0851063829787234,
+              0.2978723404255319
+            ],
+            "error_capture_rate": 0.1702127659574468,
+            "error_capture_rate_ci": [
+              0.08457446808510687,
+              0.2978723404255319
+            ]
+          },
+          "p10": {
+            "n_escalated": 25,
+            "escalation_rate": 0.5319148936170213,
+            "n_tier1_errors": 47,
+            "n_errors_captured": 25,
+            "escalation_rate_ci": [
+              0.4037234042553196,
+              0.6808510638297872
+            ],
+            "error_capture_rate": 0.5319148936170213,
+            "error_capture_rate_ci": [
+              0.3829787234042553,
+              0.6808510638297872
+            ]
+          },
+          "p15": {
+            "n_escalated": 28,
+            "escalation_rate": 0.5957446808510638,
+            "n_tier1_errors": 47,
+            "n_errors_captured": 28,
+            "escalation_rate_ci": [
+              0.46808510638297873,
+              0.723404255319149
+            ],
+            "error_capture_rate": 0.5957446808510638,
+            "error_capture_rate_ci": [
+              0.44680851063829785,
+              0.723404255319149
+            ]
+          }
+        },
+        "entropy_mean": 0.0003106363545546224,
+        "max_probability_mean": 0.9999716378256105,
+        "classes_seen": [
+          "Infiltration",
+          "Other"
+        ]
+      }
+    }
+  ],
+  "zeroday_available": true,
+  "definitions": {
+    "escalation_rate": "escalated flows / all flows",
+    "error_capture_rate": "share of Tier-1 misclassifications that the gate escalates",
+    "accuracy_tier1_only": "accuracy on the flows Tier 1 answers alone",
+    "zeroday": "holdout rows whose multiclass classes were removed from every modelling split; the gate should escalate them. The holdout is defined on the multiclass taxonomy, so for the binary task those rows are ordinary Attack flows and only the multiclass record measures unseen-class behaviour",
+    "test_usage": "thresholds are fitted on the threshold-fit split; test rows are scored with the frozen thresholds and reported only"
+  }
+}

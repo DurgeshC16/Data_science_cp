@@ -1,0 +1,16 @@
+{
+  "git_commit": "ab526ee599fb2fb51ae7bf9dab9e6a8695d12d68",
+  "dataset": "cicids2017",
+  "task": "multiclass",
+  "seed": 42,
+  "values": {
+    "max_prob_threshold": 0.9999523936038685,
+    "entropy_threshold": 0.00052140998812787
+  },
+  "source_sha256": {
+    "tier1_benchmark.json": "2b89029606837e0bd52a37f610d929c4ba27a74f4136e9aebc6bdef45f37c55b",
+    "gate_report.json": "1a6ecff62ada4f41392f3386068dac296f14af845e279515d9c3d46e8edade08"
+  },
+  "config_sha256": "3777ca67f1609e0146e2d7f19a454ced6a3cce575b7fdb06b60a0f866f9e6d2f",
+  "tie_cutoff": 0.8398450112480363
+}

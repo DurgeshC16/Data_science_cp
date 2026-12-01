@@ -1,0 +1,159 @@
+{
+  "generated_at": "2026-11-28T06:16:10+00:00",
+  "git_commit": "0c0687571de7c775d89870c579b5ad5a3528b5e1",
+  "git_worktree_dirty": true,
+  "attack_version": "20.0",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "config": {
+    "top_k": 5,
+    "chunk_tokens": 300,
+    "overlap_tokens": 50,
+    "hybrid_alpha": 0.5
+  },
+  "evaluation_queries": "data/kb/retrieval_eval.csv",
+  "query_sha256": "00de0d24759fc72b48dfe15ce7c25d34f8a52aaa6aa99f6417475fb90d9d3afc",
+  "index_sha256": "4a9a052c6daf5293a21a52af6cd3d28d16d44e2cfd8ebffbf0d1abc8a10349bc",
+  "bootstrap_resamples": 1000,
+  "confidence_level": 0.95,
+  "all_queries_need_human_review": true,
+  "metrics": {
+    "dense": {
+      "n_queries": 30,
+      "recall_at_1": 0.03333333333333333,
+      "recall_at_3": 0.16666666666666666,
+      "recall_at_5": 0.5,
+      "mrr": 0.1511111111111111,
+      "recall_at_3_ci": [
+        0.03333333333333333,
+        0.3
+      ]
+    },
+    "hybrid": {
+      "n_queries": 30,
+      "recall_at_1": 0.0,
+      "recall_at_3": 0.13333333333333333,
+      "recall_at_5": 0.2,
+      "mrr": 0.06888888888888887,
+      "recall_at_3_ci": [
+        0.03333333333333333,
+        0.26666666666666666
+      ]
+    },
+    "dense_unique": {
+      "n_queries": 30,
+      "recall_at_1": 0.03333333333333333,
+      "recall_at_3": 0.23333333333333334,
+      "recall_at_5": 0.5333333333333333,
+      "mrr": 0.17888888888888888,
+      "recall_at_3_ci": [
+        0.1,
+        0.4
+      ]
+    },
+    "hybrid_unique": {
+      "n_queries": 30,
+      "recall_at_1": 0.0,
+      "recall_at_3": 0.13333333333333333,
+      "recall_at_5": 0.3,
+      "mrr": 0.09222222222222222,
+      "recall_at_3_ci": [
+        0.03333333333333333,
+        0.26666666666666666
+      ]
+    }
+  },
+  "metrics_split": "development",
+  "selected_mode": "dense_unique",
+  "held_out": {
+    "n_queries": 30,
+    "recall_at_1": 0.03333333333333333,
+    "recall_at_3": 0.13333333333333333,
+    "recall_at_5": 0.36666666666666664,
+    "mrr": 0.12555555555555556,
+    "recall_at_3_ci": [
+      0.03333333333333333,
+      0.26666666666666666
+    ]
+  },
+  "split_seed": 42,
+  "dev_row_indices": [
+    56,
+    43,
+    21,
+    45,
+    17,
+    13,
+    39,
+    41,
+    1,
+    34,
+    32,
+    35,
+    5,
+    24,
+    0,
+    4,
+    27,
+    58,
+    46,
+    30,
+    37,
+    8,
+    48,
+    12,
+    18,
+    50,
+    15,
+    25,
+    23,
+    53
+  ],
+  "held_out_row_indices": [
+    51,
+    47,
+    49,
+    57,
+    3,
+    33,
+    28,
+    16,
+    42,
+    54,
+    20,
+    11,
+    36,
+    26,
+    2,
+    55,
+    14,
+    52,
+    59,
+    10,
+    44,
+    29,
+    31,
+    40,
+    38,
+    19,
+    6,
+    22,
+    7,
+    9
+  ],
+  "dense_recall_at_3_warning": {
+    "flagged": true,
+    "reason": "held-out Recall@3 is below 0.70",
+    "suggested_fixes": [
+      "Review expected technique IDs and query wording with a human; all supplied rows are explicitly unverified.",
+      "Add sourced ATT&CK detection guidance or curated CVE passages relevant to the query vocabulary.",
+      "Tune chunk size/overlap and embedding model using a held-out, human-reviewed query set.",
+      "Compare hybrid results and inspect false negatives before changing retrieval thresholds."
+    ]
+  },
+  "definitions": {
+    "recall_at_k": "fraction of each row's expected IDs appearing in top-k results, averaged over rows",
+    "mrr": "mean reciprocal rank of the first expected ID",
+    "hybrid": "weighted sum of min-max normalized cosine and Okapi BM25 scores"
+  },
+  "report_path": "reports/retrieval_eval.json"
+}
