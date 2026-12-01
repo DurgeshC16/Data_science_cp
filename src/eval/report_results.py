@@ -47,6 +47,12 @@ def render(cfg: Config) -> None:
                     "Timing includes cache hits. Token counts include the original calls for replayed answers. Monetary cost is not measured.",
                 ]
             )
+            for arm, values in arms.items():
+                replay = values.get("uncached_batch_response_replay_ms")
+                if replay:
+                    lines.append(
+                        f"{arm} serial replay estimate, mean / p95 batch latency {replay['mean']/1000:.2f} / {replay['p95']/1000:.2f} s. This adds recorded backend call time for cache hits."
+                    )
         else:
             lines.extend(
                 [

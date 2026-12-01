@@ -55,6 +55,23 @@ def _rate(values: np.ndarray, cfg: Config) -> dict:
     }
 
 
+def _replay_batch_latency(
+    measured: list[tuple[int, float]], cached_calls_ms: np.ndarray
+) -> dict:
+    """Restore original backend time for cache hits in a sequential batch replay."""
+    offsets = np.r_[0, np.cumsum([count for count, _ in measured])]
+    batch_ms = [
+        elapsed_ms + cached_calls_ms[lo:hi].sum()
+        for (_, elapsed_ms), lo, hi in zip(measured, offsets[:-1], offsets[1:])
+    ]
+    per_flow = np.repeat(batch_ms, [count for count, _ in measured])
+    return {
+        "mean": float(per_flow.mean()),
+        "p95": float(np.percentile(per_flow, 95)),
+        "definition": "Serial replay estimate adding original observed call durations for cache hits to measured batch latency. Includes warm-cache overhead and omits unobserved backend effects.",
+    }
+
+
 class _NoShap:
     def explain(self, flow: dict) -> list:
         return []
@@ -254,18 +271,31 @@ def evaluate(experiment: str, cfg: Config) -> None:
             evidence["subsample_n"] = int(selection.sum())
         calls = []
         first_answers = []
-        for record in records:
+        cached_call_ms = np.zeros(len(records))
+        for position, record in enumerate(records):
             if record.tier_reached != 2:
                 continue
             sample_path = pipeline.sample_dir / f"{record.flow_id}.json"
             if not sample_path.is_file():
-                raise ValueError("Missing escalated-flow telemetry for " + record.flow_id)
+                raise ValueError(
+                    "Missing escalated-flow telemetry for " + record.flow_id
+                )
             sample = json.loads(sample_path.read_text(encoding="utf8"))
             calls.append(sample)
+            if sample["cache_hit"]:
+                cached_call_ms[position] = sum(
+                    m["latency_ms"]
+                    for m in sample["call_metrics"]
+                    if m["latency_ms"] is not None
+                )
             try:
                 first_answers.append(json.loads(sample["raw_outputs"][0]))
             except (ValueError, IndexError):
                 first_answers.append(None)
+        if experiment == "e2":
+            evidence["uncached_batch_response_replay_ms"] = _replay_batch_latency(
+                pipeline._batch_times, cached_call_ms
+            )
         if experiment == "e3" and arm in {"full", "random"}:
             # Counterfactual: stop after exactly one backend attempt per escalation.
             # A rejected first response follows the same human-review fallback policy.

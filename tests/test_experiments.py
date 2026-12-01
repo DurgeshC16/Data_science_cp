@@ -3,7 +3,7 @@
 import numpy as np
 
 from src.config import load_config
-from src.eval.experiments import _rate
+from src.eval.experiments import _rate, _replay_batch_latency
 from src.eval.port_ablation import paired_f1_interval
 
 
@@ -53,3 +53,9 @@ def test_exact_cost_control_matches_input_output_and_count() -> None:
             30,
             6,
         )
+
+def test_serial_replay_adds_only_cached_call_durations() -> None:
+    """A cache hit adds its generation time to its batch, weighted by batch size."""
+    result = _replay_batch_latency([(2, 4.0), (1, 30.0)], np.array([6, 0, 0]))
+    assert np.isclose(result["mean"], (10 + 10 + 30) / 3)
+    assert np.isclose(result["p95"], 28)

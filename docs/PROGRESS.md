@@ -1415,3 +1415,16 @@ documentation for all objectives.
 - With two observed errors, this test sample cannot distinguish the nine routing variants by error capture. The real-model queue is still running, including the generated equal-cost comparison.
 ### Verification
 - make e3-gate-ablations, make experiment-figures, make test (183 passed) and make lint.
+
+## E2 latency reporting with resumed inference (2026-12-01)
+
+### Done
+- Added a replay estimate that uses the original backend durations preserved for cached responses. Kept actual batch latency and cache hit counts in the report.
+### Decisions
+- Add stored retry and generation durations only for cache hits and only in the sequential evaluation path. Weight batches by their flow count. This estimate includes cache lookup overhead and does not capture changes in backend warmth or contention.
+### Metrics
+- Real p05/p10/p15 coverage and latency are not measured yet. The experiment runs after the shared frozen sample.
+### Open issues
+- Profile data and a token-cost Pareto comparison await completed generations. Monetary cost remains unmeasured.
+### Verification
+- make test (184 passed), make lint and regression coverage for batch weighting and cache time accounting. Reproduce measured profiles with make e2 after the real sample completes.
