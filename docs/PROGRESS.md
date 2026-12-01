@@ -1526,3 +1526,16 @@ documentation for all objectives.
 - Independent human review remains outstanding. Monetary prices are unavailable.
 ### Verification
 - make e1, make experiment-summary, make experiment-figures, make test and make lint.
+
+## E7 frozen evaluation (2026-12-01)
+
+### Done
+- Evaluated the study on 2000 frozen flows. Evidence in reports/e7.json and reports/results.md.
+### Decisions
+- Human review counts as a binary alert and a multiclass abstention. Original tokens and resumed timings describe different aspects of resource use.
+### Metrics
+- full macro-F1 0.8947327682959867. Paired difference from Tier 1 (bootstrap 95% CI -0.11970234602589973 to -0.08784268991968382).
+### Open issues
+- Independent human review remains outstanding. Monetary prices are unavailable.
+### Verification
+- make e7, make experiment-summary, make experiment-figures, make test and make lint.
