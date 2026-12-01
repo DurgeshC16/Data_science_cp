@@ -156,3 +156,7 @@ experiment-summary:
 .PHONY: ollama-runtime
 ollama-runtime:
 	@$(VENV_PY) -m src.eval.runtime_provenance --config $(CONFIG)
+
+.PHONY: e3-gate-ablations
+e3-gate-ablations:
+	@$(VENV_PY) -m src.eval.gate_ablations --config $(CONFIG)

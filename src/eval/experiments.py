@@ -16,13 +16,11 @@ from sklearn.model_selection import train_test_split
 from src.config import Config, DEFAULT_CONFIG_PATH, PROJECT_ROOT, load_config
 from src.eval.port_ablation import paired_f1_interval
 from src.gate.gate import (
-    fit_thresholds,
     escalate_mask,
     flow_tie_scores,
     uncertainty_scores,
 )
 from src.pipeline.cascade import load_cascade_from_artifacts, select_gate_thresholds
-from src.tier1.calibrate import fit_calibrator
 from src.tier1.train import _git_commit, compute_metrics
 from src.tier2.validate import _ATTACK_IN_TEXT_RE, _cited_attack_ids
 
@@ -147,77 +145,9 @@ def evaluate(experiment: str, cfg: Config) -> None:
     if experiment == "e2":
         arms = {profile: mask(profile) for profile in ("p05", "p10", "p15")}
     if experiment == "e3":
-        # Freeze each calibration and gate variant on its designated splits.
-        # The shared reporting frame is used only to score the frozen policies.
-        cfg_gate = cfg.gate
-        raw_by_split = {}
-        frames = {}
-        for split in (cfg_gate.calibrator_fit_split, cfg_gate.threshold_fit_split):
-            frames[split] = pd.read_parquet(
-                PROJECT_ROOT
-                / cfg.paths.processed
-                / f"{cfg.data.dataset}_{split}.parquet"
-            )
-            raw_by_split[split] = pipeline.model.predict_proba(
-                frames[split][pipeline.model.feature_columns]
-            )
-        raw_sample = pipeline.model.predict_proba(frame[pipeline.model.feature_columns])
-        ablations = {}
-        for method in ("none", "isotonic", "sigmoid"):
-            fit_split, val_split = (
-                cfg_gate.calibrator_fit_split,
-                cfg_gate.threshold_fit_split,
-            )
-            cal = fit_calibrator(
-                raw_by_split[fit_split],
-                frames[fit_split]["multiclass_label"],
-                labels,
-                method,
-                cfg.data.dataset,
-                pipeline.model.task,
-                pipeline.model.family,
-                pipeline.model.seed,
-                fit_split,
-            )
-            val_scores = uncertainty_scores(
-                cal.calibrate(raw_by_split[val_split]), cfg_gate.entropy_base
-            )
-            sample_probabilities = cal.calibrate(raw_sample)
-            test_scores = uncertainty_scores(
-                sample_probabilities, cfg_gate.entropy_base
-            )
-            for variant in ("either", "confidence", "entropy"):
+        from src.eval.gate_ablations import routing_ablations
 
-                def inputs(scores: dict) -> tuple[np.ndarray, np.ndarray]:
-                    top, entropy = scores["max_probability"], scores["entropy"]
-                    # Using the monotone complement for the other side preserves the single-score policy.
-                    if variant == "confidence":
-                        return top, -top
-                    if variant == "entropy":
-                        return -entropy, entropy
-                    return top, entropy
-
-                t = fit_thresholds(
-                    *inputs(val_scores),
-                    cfg_gate.target_escalation_rate_min,
-                    cfg_gate.target_escalation_rate_max,
-                    cfg_gate.grid_steps,
-                    flow_tie_scores(frames[val_split]["flow_id"], cfg.seed),
-                )
-                routed = escalate_mask(
-                    *inputs(test_scores),
-                    t["max_prob_threshold"],
-                    t["entropy_threshold"],
-                    flow_tie_scores(ids, cfg.seed),
-                    t["tie_cutoff"],
-                )
-                wrong = np.asarray(labels)[sample_probabilities.argmax(axis=1)] != truth
-                ablations[f"{method}_{variant}"] = {
-                    "escalation": _rate(routed, cfg),
-                    "error_capture": _rate(routed[wrong], cfg),
-                }
-        result["routing_ablations"] = ablations
-        del frames, raw_by_split
+        result["routing_ablations"] = routing_ablations(cfg, frame, pipeline.model)
     if experiment == "e3":
         random = np.zeros(len(ids), dtype=bool)
         random[rng.choice(len(ids), int(selected.sum()), replace=False)] = True

@@ -81,6 +81,24 @@ This comparison measures the opportunity for Tier 2 to correct errors.
 Final quality and retry/token cost require the generated answers for both
 policies. [E3 error-capture report](e3_error_capture.json).
 
+The frozen 2,000-flow sample also supports a routing-only ablation. Each
+calibrator was fit on calibration rows and each gate on validation rows.
+All nine combinations captured both Tier-1 errors in the sample. Two
+errors are insufficient to distinguish the variants by error capture.
+[Gate ablations](e3_gate_ablations.json).
+
+| Calibration | Gate criterion | Test escalation (95% CI) | Tier-1 errors captured |
+| --- | --- | ---: | ---: |
+| none | either | 10.55% (9.25% to 11.90%) | 2/2 |
+| none | confidence | 10.50% (9.15% to 11.90%) | 2/2 |
+| none | entropy | 10.50% (9.15% to 11.90%) | 2/2 |
+| isotonic | either | 10.70% (9.35% to 12.05%) | 2/2 |
+| isotonic | confidence | 10.70% (9.35% to 12.05%) | 2/2 |
+| isotonic | entropy | 10.70% (9.35% to 12.05%) | 2/2 |
+| sigmoid | either | 10.15% (8.85% to 11.50%) | 2/2 |
+| sigmoid | confidence | 10.00% (8.70% to 11.35%) | 2/2 |
+| sigmoid | entropy | 9.90% (8.60% to 11.25%) | 2/2 |
+
 ## E4 — Tier-2 ablations
 
 On the 200-flow pilot, all 14 escalated flows had a recognizable first

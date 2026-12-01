@@ -18,8 +18,8 @@ def render(cfg: Config) -> None:
     figures = PROJECT_ROOT / cfg.paths.figures
     figures.mkdir(parents=True, exist_ok=True)
 
-    def chart(name: str, rates: dict, ylabel: str) -> None:
-        fig, ax = plt.subplots(figsize=(6, 4))
+    def chart(name: str, rates: dict, ylabel: str, upper: float = 1.14) -> None:
+        fig, ax = plt.subplots(figsize=(max(6, len(rates) * 0.95), 4))
         x = range(len(rates))
         vals = [r["rate"] for r in rates.values()]
         bars = ax.bar(x, vals, color="#326798", width=0.6)
@@ -28,7 +28,7 @@ def render(cfg: Config) -> None:
             hi = [max(0, r["ci"][1] - r["rate"]) for r in rates.values()]
             ax.errorbar(x, vals, yerr=[lo, hi], fmt="none", ecolor="#222", capsize=4)
         ax.set_xticks(list(x), labels=list(rates))
-        ax.set_ylim(0, 1.14)
+        ax.set_ylim(0, upper)
         ax.set_ylabel(ylabel)
         ax.bar_label(bars, fmt="%.3f", padding=4)
         fig.tight_layout()
@@ -48,6 +48,14 @@ def render(cfg: Config) -> None:
             },
             f'Fraction of {r["errors"]} classifier errors captured',
         )
+    routing = root / "e3_gate_ablations.json"
+    if routing.exists():
+        r = json.loads(routing.read_text(encoding="utf8"))
+        rates = {
+            key.replace("_", "\n"): value["escalation"]
+            for key, value in r["routing_ablations"].items()
+        }
+        chart("e3_gate_ablation_escalation", rates, "Test escalation rate", upper=0.15)
     if (root / "e5.json").exists():
         r = json.loads((root / "e5.json").read_text(encoding="utf8"))
         if "class_escalation" in r:

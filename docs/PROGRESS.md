@@ -1401,3 +1401,17 @@ documentation for all objectives.
 - Larger-sample classification, generation reliability and cost comparisons await completed records.
 ### Verification
 - make ollama-runtime with the configured model loaded, make lint, make test (183 passed). Snapshot read from the running backend and GPU driver.
+
+## E3 gate and calibration variants (2026-12-01)
+
+### Done
+- Ran the nine combinations of no calibration, isotonic and sigmoid with confidence, entropy and their union. Added an offline Make target and escalation-rate figure. Reused the same routing evaluation in E3.
+- A Windows restart interrupted the frozen real-model run and its queue. Restarted Ollama and resumed on the same 2,000 stratified flows from the original response cache.
+### Decisions
+- Fit calibrators and routing thresholds on their designated calibration and validation splits. Evaluate against the existing frozen test sample. Keep the routing results distinct from the generated equal-cost comparison.
+### Metrics
+- All nine variants captured both Tier-1 errors in the frozen sample. The observed 95% percentile bootstrap interval for each 2/2 result is [100%, 100%] and reflects the limited observed support. Escalation ranged from 9.90% to 10.70%. Per-variant escalation intervals are in reports/e3_gate_ablations.json.
+### Open issues
+- With two observed errors, this test sample cannot distinguish the nine routing variants by error capture. The real-model queue is still running, including the generated equal-cost comparison.
+### Verification
+- make e3-gate-ablations, make experiment-figures, make test (183 passed) and make lint.

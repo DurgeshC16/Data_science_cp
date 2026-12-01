@@ -1,0 +1,456 @@
+{
+  "git_commit": "ebda4b4b30b9091dbaabb047bb03bafd00b643f4",
+  "config": {
+    "project_name": "cascade-xid",
+    "seed": 42,
+    "paths": {
+      "raw": "data\\raw",
+      "interim": "data\\interim",
+      "processed": "data\\processed",
+      "kb": "data\\kb",
+      "models": "models",
+      "reports": "reports",
+      "figures": "reports\\figures"
+    },
+    "data": {
+      "dataset": "cicids2017",
+      "raw_glob": "*.csv",
+      "label_column": "label",
+      "flow_id_column": null,
+      "drop_columns": [],
+      "dev_sample": null,
+      "label_map": "configs\\label_map.yaml"
+    },
+    "split": {
+      "train": 0.6,
+      "val": 0.1,
+      "calibration": 0.1,
+      "test": 0.2,
+      "stratify": true
+    },
+    "preprocess": {
+      "impute_strategy": "median",
+      "max_column_missing_fraction": 0.3,
+      "drop_constant_columns": true,
+      "drop_duplicate_rows": true,
+      "scaling": "standard",
+      "class_weighting": "balanced",
+      "identifier_patterns": [
+        "(^|_)ip(_|$)",
+        "(^|_)ips?$",
+        "(^|_)flow_id(_|$)",
+        "(^|_)timestamp(_|$)",
+        "(^|_)mac(_|$)",
+        "(^|_)address(_|$)",
+        "(^|_)src(_|$)",
+        "(^|_)dst(_|$)",
+        "(^|_)host(_|$)"
+      ],
+      "extra_identifier_columns": [],
+      "zeroday_classes": [
+        "Other",
+        "Infiltration"
+      ],
+      "zeroday_max_classes": 2
+    },
+    "tier1": {
+      "model": "xgboost",
+      "calibration": "isotonic",
+      "families": [
+        "random_forest",
+        "xgboost",
+        "mlp"
+      ],
+      "tasks": [
+        "binary",
+        "multiclass"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "n_jobs": -1,
+      "inference_n_jobs": 1,
+      "optuna": {
+        "train_sample_cap": 50000,
+        "n_trials": 20,
+        "time_budget_seconds": 600.0
+      },
+      "selection": {
+        "metric": "macro_f1",
+        "max_p95_latency_ms": 25.0,
+        "tie_breaker": "accuracy"
+      },
+      "benchmark": {
+        "latency_calls": 1000,
+        "warmup_calls": 50,
+        "batch_size": 1024,
+        "throughput_max_rows": 50000,
+        "torch_threads": 1
+      },
+      "random_forest": {
+        "n_estimators_max": 500,
+        "max_depth_max": 40,
+        "min_samples_leaf_max": 20
+      },
+      "xgboost": {
+        "n_estimators_max": 500,
+        "max_depth_max": 10,
+        "learning_rate_min": 0.01,
+        "learning_rate_max": 0.3
+      },
+      "mlp": {
+        "hidden_layer_options": [
+          [
+            64,
+            32
+          ],
+          [
+            128,
+            64
+          ],
+          [
+            128,
+            64,
+            32
+          ]
+        ],
+        "epochs": 60,
+        "batch_size": 256,
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "dropout": 0.1,
+        "patience": 8
+      }
+    },
+    "gate": {
+      "max_prob_threshold": 0.9999523936038685,
+      "entropy_threshold": 0.00052140998812787,
+      "target_escalation_rate_min": 0.05,
+      "target_escalation_rate_max": 0.15,
+      "use_calibrated_probabilities": true,
+      "calibrator_fit_split": "calibration",
+      "threshold_fit_split": "val",
+      "grid_steps": 101,
+      "entropy_base": "natural"
+    },
+    "shap": {
+      "top_k_features": 3,
+      "benchmark_calls": 100,
+      "benchmark_warmup_calls": 10,
+      "feature_dictionary_path": "configs\\feature_dictionary.yaml",
+      "attack_lookup_path": "configs\\attack_lookup.yaml"
+    },
+    "rag": {
+      "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "index_path": "models\\kb_index\\faiss.index",
+      "passages_path": "models\\kb_index\\documents.jsonl",
+      "top_k": 5,
+      "min_score": 0.0,
+      "serving_mode": "dense_unique",
+      "candidate_pool": 20,
+      "chunk_tokens": 300,
+      "overlap_tokens": 50,
+      "embedding_batch_size": 64,
+      "hybrid_alpha": 0.5,
+      "cve_path": "data\\kb\\cve_curated.csv",
+      "retrieval_eval_path": "data\\kb\\retrieval_eval.csv",
+      "retrieval_report_path": "reports\\retrieval_eval.json"
+    },
+    "llm": {
+      "backend": "ollama",
+      "base_url": "http://localhost:11434",
+      "model": "llama3.1:8b",
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "timeout_seconds": 120,
+      "require_grounded_ids": true,
+      "max_retries": 2,
+      "cache_path": "models\\tier2_cache.json"
+    },
+    "pipeline": {
+      "batch_size": 256,
+      "tier2_concurrency": 4,
+      "run_stats_path": "reports\\run_stats.json"
+    },
+    "eval": {
+      "sample_cap": 2000,
+      "cost_matching_timeout_seconds": 60.0,
+      "calibration_bins": 15,
+      "bootstrap_resamples": 1000,
+      "confidence_level": 0.95,
+      "metrics": [
+        "accuracy",
+        "macro_f1",
+        "per_class_recall",
+        "escalation_rate",
+        "tier2_latency_ms"
+      ]
+    }
+  },
+  "n": 2000,
+  "routing_ablations": {
+    "none_either": {
+      "calibration_fit_split": "calibration",
+      "gate_fit_split": "val",
+      "gate_fit_escalation": 0.10063394269538638,
+      "test_accuracy": {
+        "n": 2000,
+        "rate": 0.999,
+        "ci": [
+          0.9975,
+          1.0
+        ]
+      },
+      "escalation": {
+        "n": 2000,
+        "rate": 0.1055,
+        "ci": [
+          0.0925,
+          0.119
+        ]
+      },
+      "error_capture": {
+        "n": 2,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "none_confidence": {
+      "calibration_fit_split": "calibration",
+      "gate_fit_split": "val",
+      "gate_fit_escalation": 0.09999960353802664,
+      "test_accuracy": {
+        "n": 2000,
+        "rate": 0.999,
+        "ci": [
+          0.9975,
+          1.0
+        ]
+      },
+      "escalation": {
+        "n": 2000,
+        "rate": 0.105,
+        "ci": [
+          0.0915,
+          0.119
+        ]
+      },
+      "error_capture": {
+        "n": 2,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "none_entropy": {
+      "calibration_fit_split": "calibration",
+      "gate_fit_split": "val",
+      "gate_fit_escalation": 0.09999960353802664,
+      "test_accuracy": {
+        "n": 2000,
+        "rate": 0.999,
+        "ci": [
+          0.9975,
+          1.0
+        ]
+      },
+      "escalation": {
+        "n": 2000,
+        "rate": 0.105,
+        "ci": [
+          0.0915,
+          0.119
+        ]
+      },
+      "error_capture": {
+        "n": 2,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "isotonic_either": {
+      "calibration_fit_split": "calibration",
+      "gate_fit_split": "val",
+      "gate_fit_escalation": 0.09999960353802664,
+      "test_accuracy": {
+        "n": 2000,
+        "rate": 0.999,
+        "ci": [
+          0.9975,
+          1.0
+        ]
+      },
+      "escalation": {
+        "n": 2000,
+        "rate": 0.107,
+        "ci": [
+          0.0935,
+          0.12051249999999998
+        ]
+      },
+      "error_capture": {
+        "n": 2,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "isotonic_confidence": {
+      "calibration_fit_split": "calibration",
+      "gate_fit_split": "val",
+      "gate_fit_escalation": 0.09999960353802664,
+      "test_accuracy": {
+        "n": 2000,
+        "rate": 0.999,
+        "ci": [
+          0.9975,
+          1.0
+        ]
+      },
+      "escalation": {
+        "n": 2000,
+        "rate": 0.107,
+        "ci": [
+          0.0935,
+          0.12051249999999998
+        ]
+      },
+      "error_capture": {
+        "n": 2,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "isotonic_entropy": {
+      "calibration_fit_split": "calibration",
+      "gate_fit_split": "val",
+      "gate_fit_escalation": 0.09999960353802664,
+      "test_accuracy": {
+        "n": 2000,
+        "rate": 0.999,
+        "ci": [
+          0.9975,
+          1.0
+        ]
+      },
+      "escalation": {
+        "n": 2000,
+        "rate": 0.107,
+        "ci": [
+          0.0935,
+          0.12051249999999998
+        ]
+      },
+      "error_capture": {
+        "n": 2,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "sigmoid_either": {
+      "calibration_fit_split": "calibration",
+      "gate_fit_split": "val",
+      "gate_fit_escalation": 0.1019462318271743,
+      "test_accuracy": {
+        "n": 2000,
+        "rate": 0.999,
+        "ci": [
+          0.9975,
+          1.0
+        ]
+      },
+      "escalation": {
+        "n": 2000,
+        "rate": 0.1015,
+        "ci": [
+          0.08848750000000001,
+          0.11501249999999999
+        ]
+      },
+      "error_capture": {
+        "n": 2,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "sigmoid_confidence": {
+      "calibration_fit_split": "calibration",
+      "gate_fit_split": "val",
+      "gate_fit_escalation": 0.09999960353802664,
+      "test_accuracy": {
+        "n": 2000,
+        "rate": 0.999,
+        "ci": [
+          0.9975,
+          1.0
+        ]
+      },
+      "escalation": {
+        "n": 2000,
+        "rate": 0.1,
+        "ci": [
+          0.087,
+          0.1135
+        ]
+      },
+      "error_capture": {
+        "n": 2,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "sigmoid_entropy": {
+      "calibration_fit_split": "calibration",
+      "gate_fit_split": "val",
+      "gate_fit_escalation": 0.09999960353802664,
+      "test_accuracy": {
+        "n": 2000,
+        "rate": 0.999,
+        "ci": [
+          0.9975,
+          1.0
+        ]
+      },
+      "escalation": {
+        "n": 2000,
+        "rate": 0.099,
+        "ci": [
+          0.086,
+          0.1125
+        ]
+      },
+      "error_capture": {
+        "n": 2,
+        "rate": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      }
+    }
+  }
+}
