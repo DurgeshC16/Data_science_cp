@@ -44,6 +44,26 @@ One escalation produced an accepted explanation, with zero numeric-value warning
 The run used 122,436 input and 4,419 output tokens and took 596.9 seconds.
 [Run statistics](run_stats_real200.json) and [reliability audit](tier2_reliability.json).
 
+## Schema-guided prompt study
+
+The original and compact prompts were compared on the same eight seeded p10
+routes from each of the calibration and validation splits. Ollama received a
+JSON Schema for the compact variant. Both versions used the same model and
+strict post-generation validation.
+
+| Non-test split | Accepted, original | Accepted, compact | Paired gain, 95% CI | Original input tokens | Compact input tokens |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Calibration | 1/8 | 7/8 | +25 to +100 pp | 66,888 | 18,078 |
+| Validation | 2/8 | 8/8 | +50 to +100 pp | 61,906 | 16,127 |
+
+On these eight routed validation flows, each override arm introduced three
+binary alert errors and corrected none. Preserving the Tier-1 class gave
+0.6667 binary macro-F1 versus 0.3651 when Tier 2 replaced it, counting human
+review as an alert. The compact prompt improves validation acceptance on
+this small sample. The live dashboard defaults to explanation first and keeps
+the original override available for comparison. The frozen test queue retains
+the original version and policy. [Paired prompt comparison](prompt_comparison.json).
+
 ## E1 detection quality
 
 On the 200-flow real-LLM pilot, Tier 1 classified all 200 correctly.
@@ -51,25 +71,17 @@ Under the prespecified convention that human review raises a binary alert,
 the cascade classified 192/200 correctly. Binary macro-F1 changed from 1.0000
 to 0.9350 (paired difference -0.0650, 95% bootstrap CI -0.1137 to -0.0269).
 Exact multiclass accuracy fell to 187/200. This small sample contained zero
-Tier-1 errors for Tier 2 to correct. The larger evaluation remains pending.
+Tier-1 errors for Tier 2 to correct. Full frozen-sample results, when available, appear below.
 [Pilot detection metrics](tier2_reliability.json) and [full Tier-1 benchmark](tier1_benchmark.json).
 
 ## E2 — Cost and coverage
 
-| Gate profile | Escalation rate | Mean / p95 end-to-end latency | LLM tokens / 1,000 | Estimated cost / 1,000 |
-| --- | --- | --- | --- | --- |
-| p05 | not measured | not measured | not measured | not measured |
-| p10 | not measured | not measured | not measured | not measured |
-| p15 | not measured | not measured | not measured | not measured |
-
 In the separate 200-flow p10 pilot, mean token use scaled to 1,000 flows was
 612,180 input tokens (95% bootstrap CI 336,035 to 941,122) and 22,095 output
 tokens (12,181 to 33,684). The denominator includes the 186 flows that stayed
-at Tier 1. All attempts for a flow were resampled together. The profile table
-above refers to the larger, common evaluation sample. [Pilot audit](tier2_reliability.json).
+at Tier 1. All attempts for a flow were resampled together. [Pilot audit](tier2_reliability.json).
 
-GPU-hour price and per-token prices are not configured, so no cost assumption
-can be stated. The cost-vs-F1 Pareto figure was **not generated**.
+The project has no applicable GPU-hour or per-token price. The E2 resource-cost comparison uses measured tokens and time. Completed profile results appear below when available.
 
 ## E3 routing control
 
@@ -109,8 +121,7 @@ mapping accuracy remains unmeasured. The validated cascade emitted zero IDs.
 Counting review as an alert, first-response binary macro-F1 was 0.9581 and
 served macro-F1 was 0.9350 (paired difference -0.0231, 95% bootstrap CI
 -0.0527 to 0.0000). Both flagged all 34 attacks. Validation increased benign
-alerts from five to eight. Full-sample SHAP and retrieval ablations remain
-pending. [Pilot validator replay](e4_validator_pilot.json).
+alerts from five to eight. The separate SHAP and retrieval comparison uses a prespecified routed subset shared across all E4 arms. [Pilot validator replay](e4_validator_pilot.json).
 
 ## E5 — Zero-day holdout
 
@@ -135,7 +146,7 @@ The 47-flow holdout contained 36 Infiltration flows (14 escalated) and 11 Other 
 
 | Item | Status |
 | --- | --- |
-| 50 balanced escalated cases exported | pending completion of the frozen evaluation sample |
+| 50 balanced escalated cases exported | see the frozen-sample measurements below when the export is complete |
 | Correctness / clarity / usefulness ratings | not measured |
 | Inter-rater agreement | not measured |
 

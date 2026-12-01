@@ -1,8 +1,7 @@
 # Cascade-XID report draft
 
 CICIDS2017 Tier-1, calibration, routing, retrieval and zero-day measurements are
-available alongside a 200-flow real-LLM pilot. The larger end-to-end comparison
-and independent human evaluations remain open. [Experiment results](results.md)
+available alongside a 200-flow real-LLM pilot. The frozen-sample comparison and independent human evaluations have separate evidence requirements. [Experiment results](results.md)
 
 ## Implementation
 

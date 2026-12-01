@@ -1,0 +1,679 @@
+{
+  "git_commit": "68a1a7b2a284a752d06127e3f212d338f733a148",
+  "config": {
+    "project_name": "cascade-xid",
+    "seed": 42,
+    "paths": {
+      "raw": "data\\raw",
+      "interim": "data\\interim",
+      "processed": "data\\processed",
+      "kb": "data\\kb",
+      "models": "models",
+      "reports": "reports",
+      "figures": "reports\\figures"
+    },
+    "data": {
+      "dataset": "cicids2017",
+      "raw_glob": "*.csv",
+      "label_column": "label",
+      "flow_id_column": null,
+      "drop_columns": [],
+      "dev_sample": null,
+      "label_map": "configs\\label_map.yaml"
+    },
+    "split": {
+      "train": 0.6,
+      "val": 0.1,
+      "calibration": 0.1,
+      "test": 0.2,
+      "stratify": true
+    },
+    "preprocess": {
+      "impute_strategy": "median",
+      "max_column_missing_fraction": 0.3,
+      "drop_constant_columns": true,
+      "drop_duplicate_rows": true,
+      "scaling": "standard",
+      "class_weighting": "balanced",
+      "identifier_patterns": [
+        "(^|_)ip(_|$)",
+        "(^|_)ips?$",
+        "(^|_)flow_id(_|$)",
+        "(^|_)timestamp(_|$)",
+        "(^|_)mac(_|$)",
+        "(^|_)address(_|$)",
+        "(^|_)src(_|$)",
+        "(^|_)dst(_|$)",
+        "(^|_)host(_|$)"
+      ],
+      "extra_identifier_columns": [],
+      "zeroday_classes": [
+        "Other",
+        "Infiltration"
+      ],
+      "zeroday_max_classes": 2
+    },
+    "tier1": {
+      "model": "xgboost",
+      "calibration": "isotonic",
+      "families": [
+        "random_forest",
+        "xgboost",
+        "mlp"
+      ],
+      "tasks": [
+        "binary",
+        "multiclass"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "n_jobs": -1,
+      "inference_n_jobs": 1,
+      "optuna": {
+        "train_sample_cap": 50000,
+        "n_trials": 20,
+        "time_budget_seconds": 600.0
+      },
+      "selection": {
+        "metric": "macro_f1",
+        "max_p95_latency_ms": 25.0,
+        "tie_breaker": "accuracy"
+      },
+      "benchmark": {
+        "latency_calls": 1000,
+        "warmup_calls": 50,
+        "batch_size": 1024,
+        "throughput_max_rows": 50000,
+        "torch_threads": 1
+      },
+      "random_forest": {
+        "n_estimators_max": 500,
+        "max_depth_max": 40,
+        "min_samples_leaf_max": 20
+      },
+      "xgboost": {
+        "n_estimators_max": 500,
+        "max_depth_max": 10,
+        "learning_rate_min": 0.01,
+        "learning_rate_max": 0.3
+      },
+      "mlp": {
+        "hidden_layer_options": [
+          [
+            64,
+            32
+          ],
+          [
+            128,
+            64
+          ],
+          [
+            128,
+            64,
+            32
+          ]
+        ],
+        "epochs": 60,
+        "batch_size": 256,
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "dropout": 0.1,
+        "patience": 8
+      }
+    },
+    "gate": {
+      "max_prob_threshold": 0.9999523936038685,
+      "entropy_threshold": 0.00052140998812787,
+      "target_escalation_rate_min": 0.05,
+      "target_escalation_rate_max": 0.15,
+      "use_calibrated_probabilities": true,
+      "calibrator_fit_split": "calibration",
+      "threshold_fit_split": "val",
+      "grid_steps": 101,
+      "entropy_base": "natural"
+    },
+    "shap": {
+      "top_k_features": 3,
+      "benchmark_calls": 100,
+      "benchmark_warmup_calls": 10,
+      "feature_dictionary_path": "configs\\feature_dictionary.yaml",
+      "attack_lookup_path": "configs\\attack_lookup.yaml"
+    },
+    "rag": {
+      "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "index_path": "models\\kb_index\\faiss.index",
+      "passages_path": "models\\kb_index\\documents.jsonl",
+      "top_k": 5,
+      "min_score": 0.0,
+      "serving_mode": "dense_unique",
+      "candidate_pool": 20,
+      "chunk_tokens": 300,
+      "overlap_tokens": 50,
+      "embedding_batch_size": 64,
+      "hybrid_alpha": 0.5,
+      "cve_path": "data\\kb\\cve_curated.csv",
+      "retrieval_eval_path": "data\\kb\\retrieval_eval.csv",
+      "retrieval_report_path": "reports\\retrieval_eval.json"
+    },
+    "llm": {
+      "backend": "ollama",
+      "base_url": "http://localhost:11434",
+      "model": "llama3.1:8b",
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "timeout_seconds": 120,
+      "require_grounded_ids": true,
+      "max_retries": 2,
+      "prompt_version": "prompt_v1",
+      "cache_path": "models\\tier2_cache.json"
+    },
+    "pipeline": {
+      "batch_size": 256,
+      "tier2_concurrency": 4,
+      "tier2_policy": "override",
+      "run_stats_path": "reports\\run_stats.json"
+    },
+    "eval": {
+      "sample_cap": 2000,
+      "always_on_sample_cap": 48,
+      "tier2_ablation_cap": 30,
+      "cost_matching_timeout_seconds": 60.0,
+      "calibration_bins": 15,
+      "bootstrap_resamples": 1000,
+      "confidence_level": 0.95,
+      "metrics": [
+        "accuracy",
+        "macro_f1",
+        "per_class_recall",
+        "escalation_rate",
+        "tier2_latency_ms"
+      ]
+    }
+  },
+  "model": "llama3.1:8b",
+  "variants": {
+    "original": {
+      "backend": "ollama",
+      "base_url": "http://localhost:11434",
+      "model": "llama3.1:8b",
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "timeout_seconds": 120,
+      "require_grounded_ids": true,
+      "max_retries": 2,
+      "prompt_version": "prompt_v1"
+    },
+    "compact": {
+      "backend": "ollama",
+      "base_url": "http://localhost:11434",
+      "model": "llama3.1:8b",
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "timeout_seconds": 120,
+      "require_grounded_ids": true,
+      "max_retries": 2,
+      "prompt_version": "prompt_v2"
+    }
+  },
+  "sample_selection": "Seeded uniform sampling from p10 escalations, without reading labels for selection",
+  "scope": "Calibration split development and validation split confirmation. Latency includes contention from the parallel frozen run. Results do not change that run.",
+  "splits": {
+    "calibration": {
+      "n": 8,
+      "arms": {
+        "original": {
+          "accepted": {
+            "n": 8,
+            "rate": 0.125,
+            "ci": [
+              0.0,
+              0.375
+            ]
+          },
+          "retry": {
+            "n": 8,
+            "rate": 0.875,
+            "ci": [
+              0.625,
+              1.0
+            ]
+          },
+          "prompt_tokens": 66888,
+          "output_tokens": 2480,
+          "measured_attempts": 22,
+          "latency_ms_mean": 27517.142036363854,
+          "classification_override": {
+            "accuracy": 0.25,
+            "macro_precision": 0.5714285714285714,
+            "macro_recall": 0.5714285714285714,
+            "macro_f1": 0.25,
+            "weighted_precision": 0.8928571428571429,
+            "weighted_recall": 0.25,
+            "weighted_f1": 0.25,
+            "per_class": {
+              "Normal": {
+                "precision": 1.0,
+                "recall": 0.14285714285714285,
+                "f1": 0.25,
+                "support": 7
+              },
+              "Attack": {
+                "precision": 0.14285714285714285,
+                "recall": 1.0,
+                "f1": 0.25,
+                "support": 1
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "Normal",
+                "Attack"
+              ],
+              "matrix": [
+                [
+                  1,
+                  6
+                ],
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            "n_samples": 8
+          },
+          "explanation_first_retains_tier1": {
+            "accuracy": 1.0,
+            "macro_precision": 1.0,
+            "macro_recall": 1.0,
+            "macro_f1": 1.0,
+            "weighted_precision": 1.0,
+            "weighted_recall": 1.0,
+            "weighted_f1": 1.0,
+            "per_class": {
+              "Normal": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "support": 7
+              },
+              "Attack": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "support": 1
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "Normal",
+                "Attack"
+              ],
+              "matrix": [
+                [
+                  7,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            "n_samples": 8
+          },
+          "override_minus_retained_f1_ci": [
+            -0.8888888888888888,
+            -0.2272727272727273
+          ],
+          "new_errors_from_overrides": 6,
+          "errors_corrected_by_overrides": 0,
+          "validated_ids": 0
+        },
+        "compact": {
+          "accepted": {
+            "n": 8,
+            "rate": 0.875,
+            "ci": [
+              0.625,
+              1.0
+            ]
+          },
+          "retry": {
+            "n": 8,
+            "rate": 0.125,
+            "ci": [
+              0.0,
+              0.375
+            ]
+          },
+          "prompt_tokens": 18078,
+          "output_tokens": 1113,
+          "measured_attempts": 10,
+          "latency_ms_mean": 24978.949579999608,
+          "classification_override": {
+            "accuracy": 0.25,
+            "macro_precision": 0.5714285714285714,
+            "macro_recall": 0.5714285714285714,
+            "macro_f1": 0.25,
+            "weighted_precision": 0.8928571428571429,
+            "weighted_recall": 0.25,
+            "weighted_f1": 0.25,
+            "per_class": {
+              "Normal": {
+                "precision": 1.0,
+                "recall": 0.14285714285714285,
+                "f1": 0.25,
+                "support": 7
+              },
+              "Attack": {
+                "precision": 0.14285714285714285,
+                "recall": 1.0,
+                "f1": 0.25,
+                "support": 1
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "Normal",
+                "Attack"
+              ],
+              "matrix": [
+                [
+                  1,
+                  6
+                ],
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            "n_samples": 8
+          },
+          "explanation_first_retains_tier1": {
+            "accuracy": 1.0,
+            "macro_precision": 1.0,
+            "macro_recall": 1.0,
+            "macro_f1": 1.0,
+            "weighted_precision": 1.0,
+            "weighted_recall": 1.0,
+            "weighted_f1": 1.0,
+            "per_class": {
+              "Normal": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "support": 7
+              },
+              "Attack": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "support": 1
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "Normal",
+                "Attack"
+              ],
+              "matrix": [
+                [
+                  7,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            "n_samples": 8
+          },
+          "override_minus_retained_f1_ci": [
+            -0.8888888888888888,
+            -0.2272727272727273
+          ],
+          "new_errors_from_overrides": 6,
+          "errors_corrected_by_overrides": 0,
+          "validated_ids": 6
+        }
+      },
+      "compact_minus_original_acceptance_ci": [
+        0.25,
+        1.0
+      ]
+    },
+    "val": {
+      "n": 8,
+      "arms": {
+        "original": {
+          "accepted": {
+            "n": 8,
+            "rate": 0.25,
+            "ci": [
+              0.0,
+              0.625
+            ]
+          },
+          "retry": {
+            "n": 8,
+            "rate": 0.75,
+            "ci": [
+              0.375,
+              1.0
+            ]
+          },
+          "prompt_tokens": 61906,
+          "output_tokens": 2276,
+          "measured_attempts": 20,
+          "latency_ms_mean": 27127.57371500047,
+          "classification_override": {
+            "accuracy": 0.375,
+            "macro_precision": 0.5833333333333334,
+            "macro_recall": 0.6428571428571428,
+            "macro_f1": 0.36507936507936506,
+            "weighted_precision": 0.8958333333333334,
+            "weighted_recall": 0.375,
+            "weighted_f1": 0.42460317460317454,
+            "per_class": {
+              "Normal": {
+                "precision": 1.0,
+                "recall": 0.2857142857142857,
+                "f1": 0.4444444444444445,
+                "support": 7
+              },
+              "Attack": {
+                "precision": 0.16666666666666666,
+                "recall": 1.0,
+                "f1": 0.2857142857142857,
+                "support": 1
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "Normal",
+                "Attack"
+              ],
+              "matrix": [
+                [
+                  2,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            "n_samples": 8
+          },
+          "explanation_first_retains_tier1": {
+            "accuracy": 0.75,
+            "macro_precision": 0.6666666666666666,
+            "macro_recall": 0.8571428571428572,
+            "macro_f1": 0.6666666666666667,
+            "weighted_precision": 0.9166666666666666,
+            "weighted_recall": 0.75,
+            "weighted_f1": 0.7916666666666667,
+            "per_class": {
+              "Normal": {
+                "precision": 1.0,
+                "recall": 0.7142857142857143,
+                "f1": 0.8333333333333333,
+                "support": 7
+              },
+              "Attack": {
+                "precision": 0.3333333333333333,
+                "recall": 1.0,
+                "f1": 0.5,
+                "support": 1
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "Normal",
+                "Attack"
+              ],
+              "matrix": [
+                [
+                  5,
+                  2
+                ],
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            "n_samples": 8
+          },
+          "override_minus_retained_f1_ci": [
+            -0.6349206349206349,
+            -0.05128205128205132
+          ],
+          "new_errors_from_overrides": 3,
+          "errors_corrected_by_overrides": 0,
+          "validated_ids": 0
+        },
+        "compact": {
+          "accepted": {
+            "n": 8,
+            "rate": 1.0,
+            "ci": [
+              1.0,
+              1.0
+            ]
+          },
+          "retry": {
+            "n": 8,
+            "rate": 0.125,
+            "ci": [
+              0.0,
+              0.375
+            ]
+          },
+          "prompt_tokens": 16127,
+          "output_tokens": 1086,
+          "measured_attempts": 9,
+          "latency_ms_mean": 26410.197222221337,
+          "classification_override": {
+            "accuracy": 0.375,
+            "macro_precision": 0.5833333333333334,
+            "macro_recall": 0.6428571428571428,
+            "macro_f1": 0.36507936507936506,
+            "weighted_precision": 0.8958333333333334,
+            "weighted_recall": 0.375,
+            "weighted_f1": 0.42460317460317454,
+            "per_class": {
+              "Normal": {
+                "precision": 1.0,
+                "recall": 0.2857142857142857,
+                "f1": 0.4444444444444445,
+                "support": 7
+              },
+              "Attack": {
+                "precision": 0.16666666666666666,
+                "recall": 1.0,
+                "f1": 0.2857142857142857,
+                "support": 1
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "Normal",
+                "Attack"
+              ],
+              "matrix": [
+                [
+                  2,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            "n_samples": 8
+          },
+          "explanation_first_retains_tier1": {
+            "accuracy": 0.75,
+            "macro_precision": 0.6666666666666666,
+            "macro_recall": 0.8571428571428572,
+            "macro_f1": 0.6666666666666667,
+            "weighted_precision": 0.9166666666666666,
+            "weighted_recall": 0.75,
+            "weighted_f1": 0.7916666666666667,
+            "per_class": {
+              "Normal": {
+                "precision": 1.0,
+                "recall": 0.7142857142857143,
+                "f1": 0.8333333333333333,
+                "support": 7
+              },
+              "Attack": {
+                "precision": 0.3333333333333333,
+                "recall": 1.0,
+                "f1": 0.5,
+                "support": 1
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "Normal",
+                "Attack"
+              ],
+              "matrix": [
+                [
+                  5,
+                  2
+                ],
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            "n_samples": 8
+          },
+          "override_minus_retained_f1_ci": [
+            -0.6349206349206349,
+            -0.05128205128205132
+          ],
+          "new_errors_from_overrides": 3,
+          "errors_corrected_by_overrides": 0,
+          "validated_ids": 6
+        }
+      },
+      "compact_minus_original_acceptance_ci": [
+        0.5,
+        1.0
+      ]
+    }
+  }
+}

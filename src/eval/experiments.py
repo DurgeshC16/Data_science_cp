@@ -170,7 +170,7 @@ def evaluate(experiment: str, cfg: Config) -> None:
         random[rng.choice(len(ids), int(selected.sum()), replace=False)] = True
         arms["random"] = random
         all_sample = np.zeros(len(ids), dtype=bool)
-        all_sample[rng.choice(len(ids), min(200, len(ids)), replace=False)] = True
+        all_sample[rng.choice(len(ids), min(cfg.eval.always_on_sample_cap, len(ids)), replace=False)] = True
         arms["always_on_random_subsample"] = all_sample
         result["capture"] = {
             "gate": _rate(selected[errors], cfg),
@@ -189,6 +189,15 @@ def evaluate(experiment: str, cfg: Config) -> None:
             "Equal count of escalated flows. Actual attempts, tokens and time are reported per arm."
         )
     if experiment == "e4":
+        cap = cfg.eval.tier2_ablation_cap
+        if cap is not None and selected.sum() > cap:
+            chosen = rng.choice(np.flatnonzero(selected), cap, replace=False)
+            selected = np.isin(np.arange(len(ids)), chosen)
+            arms["full"] = selected
+        result["ablation_scope"] = {
+            "fixed_routed_subset": int(selected.sum()),
+            "sampling": "Seeded random subset of p10 routes. All arms retain Tier 1 on other flows.",
+        }
         arms.update(no_shap=selected, no_rag=selected, neither=selected)
     if experiment == "e5":
         result["zero_day_escalation"] = _rate(selected, cfg)

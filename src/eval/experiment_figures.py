@@ -75,6 +75,18 @@ def render(cfg: Config) -> None:
             },
             "Observed fraction",
         )
+    comparison = root / "prompt_comparison.json"
+    if comparison.exists():
+        r = json.loads(comparison.read_text(encoding="utf8"))
+        rates = {
+            f"{split}\n{arm}": values["accepted"]
+            for split, row in r["splits"].items()
+            for arm, values in row["arms"].items()
+        }
+        if rates:
+            chart(
+                "tier2_prompt_acceptance", rates, "Fraction accepted by the validator"
+            )
     for name in ("e1", "e3", "e4"):
         path = root / f"{name}.json"
         if path.exists():

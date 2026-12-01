@@ -1,14 +1,34 @@
-"""Smoke test for the Streamlit demo's missing-artifact landing state."""
+"""Smoke test for a clean dashboard without recorded per-flow artifacts."""
 
+from pathlib import Path
+
+import pytest
+import yaml
 from streamlit.testing.v1 import AppTest
 
-from src.config import PROJECT_ROOT
+from src.config import PROJECT_ROOT, load_config
 
 
-def test_demo_renders_without_flow_files_or_model_artifacts() -> None:
-    """The demo should explain prerequisites instead of crashing or faking data."""
+def test_demo_renders_without_flow_files_or_model_artifacts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Show which reports are missing and keep the recorded workspace navigable."""
+    cfg = load_config().model_dump(mode="json")
+    cfg["paths"]["reports"] = str(tmp_path)
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(yaml.safe_dump(cfg), encoding="utf8")
+    monkeypatch.setenv("CASCADE_XID_CONFIG", str(config_path))
     app = AppTest.from_file(str(PROJECT_ROOT / "app" / "demo.py")).run(timeout=30)
-
     assert not app.exception
-    assert any(element.value == "Cascade-XID — analyst review demo" for element in app.title)
-    assert any("No curated sample flow records" in element.value for element in app.info)
+    assert app.title[0].value == "Detection overview"
+    assert any(
+        "Tier-1 benchmark report unavailable" in element.value
+        for element in app.warning
+    )
+    app.sidebar.radio[0].set_value("Flow analysis").run()
+    assert not app.exception
+    assert any(
+        "Per-flow replay requires the original local JSONL" in element.value
+        for element in app.info
+    )

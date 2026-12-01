@@ -193,6 +193,8 @@ pipeline:
 
 eval:
   sample_cap: 2000            # cap on flows scored during evaluation
+  always_on_sample_cap: 48    # separately reported secondary arm
+  tier2_ablation_cap: 30      # same seeded routed subset in every E4 arm
   calibration_bins: 15        # ECE bins / reliability-diagram bins
   cost_matching_timeout_seconds: 60
   bootstrap_resamples: 1000

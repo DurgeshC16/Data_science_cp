@@ -79,6 +79,11 @@ class OllamaBackend(LLMBackend):
         self.temperature = self.config.llm.temperature
         self.max_tokens = self.config.llm.max_tokens
         self.timeout_seconds = self.config.llm.timeout_seconds
+        self.output_format: str | dict = "json"
+        if self.config.llm.prompt_version == "prompt_v2":
+            from src.tier2.validate import Tier2Answer
+
+            self.output_format = Tier2Answer.model_json_schema()
 
     @property
     def model_name(self) -> str:
@@ -106,7 +111,7 @@ class OllamaBackend(LLMBackend):
                     "model": self.model_name,
                     "prompt": prompt,
                     "stream": False,
-                    "format": "json",
+                    "format": self.output_format,
                     "options": {
                         "temperature": self.temperature,
                         "seed": self.config.seed,

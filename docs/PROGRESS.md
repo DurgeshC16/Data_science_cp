@@ -1428,3 +1428,19 @@ documentation for all objectives.
 - Profile data and a token-cost Pareto comparison await completed generations. Monetary cost remains unmeasured.
 ### Verification
 - make test (184 passed), make lint and regression coverage for batch weighting and cache time accounting. Reproduce measured profiles with make e2 after the real sample completes.
+
+## Review dashboard and versioned prompt study (2026-12-01)
+
+### Done
+- Built a Streamlit dashboard for measured results, benchmark, research evidence, system status, recorded replay and live analysis. Live analysis accepts bounded CSV uploads and can demonstrate both routes on a reproducibly selected validation pair. Both modes export validated JSON and CSV.
+- Added compact prompt v2 using Ollama JSON Schema constraints. The independent strict validator and evidence-grounding checks still run on every generation. Added an explanation-first policy that preserves the Tier-1 verdict while exposing the Tier-2 verdict and review state.
+- Added the presentation review report, PPT replacement table, Windows launch instructions and walkthrough. Resumed the original frozen queue after a Windows restart using its compatible cache.
+### Decisions
+- Keep frozen test settings on prompt v1 and the original override policy. Default the live dashboard to prompt v2 and explanation first based on the observed non-test results. The review walkthrough pair is selected by route and is illustrative.
+- Prioritize the full frozen sample and matched routing comparison. The E3 always-on secondary arm uses 48 seeded flows and E4 uses 30 seeded p10 routes shared across its ablations. Both reductions are recorded in config.
+### Metrics
+- On eight calibration routes, validation acceptance rose from 1/8 to 7/8 (paired 95% CI +25 to +100 pp). On eight validation routes it rose from 2/8 to 8/8 (paired 95% CI +50 to +100 pp). Validation input tokens fell from 61,906 to 16,127. Each override policy introduced three binary alert errors and corrected none on the eight validation routes. Evidence in reports/prompt_comparison.json.
+### Open issues
+- Independent ATT&CK, retrieval and E7 reviews are outstanding. Full frozen generation, matched-cost routing and ablation aggregate reports depend on completion of the local queue.
+### Verification
+- make compare-prompts, make experiment-figures, make review-report and make lint. Exercised Overview, Benchmark, Research evidence, Recorded evaluation, CSV export and the mobile viewport in Edge. A real live validation pair returned one direct and one Ollama-scored result and both exported records passed OutputRecord.

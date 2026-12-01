@@ -226,3 +226,32 @@ def test_processed_input_requires_exact_feature_list() -> None:
     assert pipeline._prepare_features([row])["route_code"].item() == 1.5
     with pytest.raises(ValueError, match="processed feature order"):
         pipeline._prepare_features([{**row, "extra": 0}])
+
+
+def test_explanation_first_preserves_tier1_and_review_status(tmp_path: Path) -> None:
+    config = load_config()
+    config.pipeline.tier2_policy = "explanation_first"
+    backend = MockBackend(["{}"] * 3)
+    pipeline = CascadePipeline(
+        RoutingModel(),  # type: ignore[arg-type]
+        {"max_prob_threshold": 0.7, "entropy_threshold": 0.8},
+        config=config,
+        calibrator=IdentityCalibrator(),
+        shap_explainer=FixtureShap(),
+        retriever=FixtureRetriever(),
+        tier2_explainer=Tier2Explainer(backend, config, tmp_path / "cache.json"),
+        attack_techniques={"T1498": "Network Denial of Service"},
+        run_stats_path=tmp_path / "stats.json",
+    )
+    pipeline.capture_routing_details = True
+    normal, uncertain = pipeline.run_batch([
+        {"flow_id": "direct", "route_code": 0.0},
+        {"flow_id": "routed", "route_code": 2.0},
+    ])
+    assert normal.tier_reached == 1
+    assert uncertain.tier_reached == 2
+    assert uncertain.final_classification == "Normal"
+    detail = pipeline.flow_details["routed"]
+    assert detail["fallback_used"]
+    assert detail["tier2_output"]["classification"] == "Needs Human Review"
+    assert detail["entropy"] > pipeline.flow_details["direct"]["entropy"]

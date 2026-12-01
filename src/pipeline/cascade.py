@@ -189,6 +189,7 @@ class CascadePipeline:
         self._stats: dict[str, Any] = {}
         self._flow_offset = 0
         self.flow_details: dict[str, dict[str, Any]] = {}
+        self.capture_routing_details = False
 
     def _new_stats(self) -> dict[str, Any]:
         """Create empty per-run counters and latency accumulators."""
@@ -308,6 +309,7 @@ class CascadePipeline:
     ) -> tuple[OutputRecord, dict[str, Any]]:
         """Run SHAP, retrieval and Tier 2 for one escalated flow."""
         started_total = time.perf_counter()
+        retain = self.config.pipeline.tier2_policy == "explanation_first"
         local: dict[str, Any] = {
             "shap_ms": 0.0,
             "retrieval_ms": 0.0,
@@ -378,7 +380,7 @@ class CascadePipeline:
             llm_invoked = bool(not run.cache_hit and run.attempts > 0)
             record = OutputRecord(
                 flow_id=item["flow_id"],
-                final_classification=str(parsed["classification"]),
+                final_classification=item["tier1_label"] if retain else str(parsed["classification"]),
                 explanation=str(parsed["explanation"]),
                 attack_technique=technique_id,
                 # OutputRecord's established confidence contract is numeric;
@@ -406,7 +408,7 @@ class CascadePipeline:
             ]
             record = OutputRecord(
                 flow_id=item["flow_id"],
-                final_classification="Needs Human Review",
+                final_classification=item["tier1_label"] if retain else "Needs Human Review",
                 explanation=(
                     f"Tier 2 could not complete validation for this flow. "
                     f"Tier 1 classified it as {item['tier1_label']}. "
@@ -478,6 +480,14 @@ class CascadePipeline:
         class_indices = np.argmax(probabilities, axis=1)
         labels = [self.model.labels[int(index)] for index in class_indices]
         confidences = scores["max_probability"]
+        if self.capture_routing_details:
+            for i, flow_id in enumerate(flow_ids):
+                self.flow_details[flow_id] = {
+                    "tier1_verdict": labels[i],
+                    "tier1_confidence": float(confidences[i]),
+                    "entropy": float(scores["entropy"][i]),
+                    "tier_reached": 2 if mask[i] else 1,
+                }
         records: list[OutputRecord | None] = [None] * len(rows)
         escalated_items: list[tuple[int, dict[str, Any]]] = []
         for index, row in enumerate(raw_rows):
@@ -518,6 +528,10 @@ class CascadePipeline:
             for (index, _), (record, details) in zip(escalated_items, tier2_results):
                 records[index] = record
                 self.flow_details[record.flow_id] = {
+                    **self.flow_details.get(record.flow_id, {}),
+                    "cached": details["cache_hit"],
+                    "fallback_used": details["fallback"],
+                    "attempts": details["run"].attempts if details["run"] is not None else 0,
                     "elapsed_ms": details["total_ms"],
                     "tier1_verdict": details["tier1_verdict"],
                     "tier1_confidence": details["tier1_confidence"],

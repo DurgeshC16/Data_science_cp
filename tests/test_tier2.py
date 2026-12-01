@@ -189,3 +189,18 @@ def test_cache_write_failure_preserves_valid_response(tmp_path: Path, monkeypatc
     assert run.parsed_output["classification"] == "Likely Malicious"
     assert run.attempts == backend.calls == 1
     assert not run.cache_hit
+
+
+def test_compact_prompt_uses_configured_version_and_keeps_grounding(tmp_path: Path) -> None:
+    config = load_config()
+    config.llm.prompt_version = "prompt_v2"
+    config.llm.max_retries = 0
+    backend = MockBackend([_valid_response()])
+    explainer = Tier2Explainer(backend, config, tmp_path / "cache.json")
+    response = explainer.explain(FLOW, SHAP, [], TIER1, known_techniques=KNOWN)
+    assert response.parsed_output["prompt_version"] == "prompt_v2"
+    assert response.parsed_output["fallback_used"]
+    assert response.parsed_output["attack_technique"] is None
+    prompt = build_prompt(FLOW, SHAP, PASSAGES, "prompt_v2", TIER1)
+    assert "Tier-1 class: Attack" in prompt
+    assert "Network Denial of Service" in prompt

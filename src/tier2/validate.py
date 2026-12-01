@@ -394,7 +394,7 @@ class Tier2Explainer:
         tier1_verdict: str,
         *,
         known_techniques: dict[str, str] | None = None,
-        prompt_version: str = PROMPT_VERSION,
+        prompt_version: str | None = None,
     ) -> Tier2Run:
         """Generate and validate one explanation with at most two retries.
 
@@ -409,7 +409,8 @@ class Tier2Explainer:
         Returns:
             Raw response(s), strict parsed output, model provenance and telemetry.
         """
-        prompt = build_prompt(flow, shap_features, passages, prompt_version)
+        prompt_version = prompt_version or self.config.llm.prompt_version
+        prompt = build_prompt(flow, shap_features, passages, prompt_version, tier1_verdict)
         context = {
             "prompt": prompt,
             "passages": passages,

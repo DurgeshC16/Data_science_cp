@@ -109,6 +109,14 @@ Derived from the limitations of 15 base papers (see
 - **Reproducible** — one YAML config, fixed seed 42, pinned dependencies,
   every step a Make target, reports carry config and git commit.
 
+## Review dashboard
+
+Launch from PowerShell with `.\.venv\Scripts\python.exe -m streamlit run app/demo.py --server.address 127.0.0.1 --server.port 8501` or run `make demo`. Open **http://127.0.0.1:8501**.
+
+The dashboard has measured benchmark and experiment views, a live CSV or validation-sample workflow, and recorded replay. Recorded aggregate reports work from a clean checkout. Per-flow replay uses genuine local evaluation files, and live scoring requires the fitted local artifacts. The live walkthrough defaults to the compact prompt and explanation-first decision policy. Historical experiments retain the configuration recorded in their reports.
+
+[Review handout and PPT update table](reports/review_report.md) ? [Windows demo and preflight checklist](docs/17_review_guide.md)
+
 ## Project status
 
 CICIDS2017 preprocessing produced 69 model features and 47 zero-day flows. The

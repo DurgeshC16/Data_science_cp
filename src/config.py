@@ -331,6 +331,7 @@ class LlmConfig(BaseModel):
     timeout_seconds: int = Field(default=120, gt=0)
     require_grounded_ids: bool = True
     max_retries: int = Field(default=2, ge=0, le=2)
+    prompt_version: Literal["prompt_v1", "prompt_v2"] = "prompt_v1"
     cache_path: Path = Path("models/tier2_cache.json")
 
 
@@ -340,6 +341,8 @@ class EvalConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     sample_cap: int = Field(default=2000, gt=0)
+    always_on_sample_cap: int = Field(default=200, gt=0)
+    tier2_ablation_cap: int | None = Field(default=None, gt=0)
     cost_matching_timeout_seconds: float = Field(default=60, gt=0)
     #: Bins used for the expected-calibration-error and reliability diagrams.
     calibration_bins: int = Field(default=15, ge=2)
@@ -355,6 +358,7 @@ class PipelineConfig(BaseModel):
 
     batch_size: int = Field(default=256, gt=0)
     tier2_concurrency: int = Field(default=4, gt=0)
+    tier2_policy: Literal["override", "explanation_first"] = "override"
     run_stats_path: Path = Path("reports/run_stats.json")
 
 

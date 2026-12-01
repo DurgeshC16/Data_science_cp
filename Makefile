@@ -34,7 +34,7 @@ test:
 	@$(VENV_PY) -m pytest
 
 lint:
-	@$(VENV_PY) -m ruff check src tests
+	@$(VENV_PY) -m ruff check src tests app
 
 # Phase 1: data loading and EDA
 # Optionally pass DEV_SAMPLE=50000 for fast development.
@@ -100,7 +100,7 @@ run-cascade:
 	@$(VENV_PY) -m src.cli run --config $(CONFIG) --input $(INPUT) --gate-profile $(GATE_PROFILE) --out $(OUT) $(if $(DATASET),--dataset $(DATASET),)
 
 demo:
-	@$(VENV_PY) -m streamlit run app/demo.py --server.headless true
+	@$(VENV_PY) -m streamlit run app/demo.py --server.headless true --server.address 127.0.0.1
 
 clean:
 	@rm -rf $(VENV) .pytest_cache .ruff_cache
@@ -160,3 +160,12 @@ ollama-runtime:
 .PHONY: e3-gate-ablations
 e3-gate-ablations:
 	@$(VENV_PY) -m src.eval.gate_ablations --config $(CONFIG)
+
+ROUTED_PER_SPLIT ?= 8
+.PHONY: compare-prompts
+compare-prompts:
+	@$(VENV_PY) -m src.eval.prompt_comparison --config $(CONFIG) --routed-per-split $(ROUTED_PER_SPLIT)
+
+.PHONY: review-report
+review-report:
+	@$(VENV_PY) -m src.eval.review_report --config $(CONFIG)
