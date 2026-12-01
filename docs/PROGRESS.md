@@ -1499,3 +1499,17 @@ documentation for all objectives.
 - The new run still needs fresh responses for uncached flows. No monetary rate has been supplied.
 ### Verification
 - make lint and make test passed (192 tests), including first-response replay coverage where the first rejection is followed by a successful retry. Restarted the existing Streamlit process after extending the config schema.
+
+## Phase F frozen-sample cascade (2026-12-01)
+
+### Done
+- Completed and schema-validated the seeded test sample on the local model.
+### Decisions
+- Original generation tokens include responses recovered from cache. Elapsed time and live backend calls describe the resumed run.
+### Metrics
+- 2000 flows, 214 escalations, 181/214 fallbacks (bootstrap 95% CI 0.7990654205607477 to 0.8925233644859814), 576 original attempts. Evidence in reports/run_stats.json and reports/tier2_reliability_full.json.
+### Open issues
+- Paired variants and human ratings are separate experiments.
+### Verification
+- python -m src.cli run --processed --concurrency 1 --input data/processed/cicids2017_test.parquet --sample-size 2000 --out reports/private_runs/test_sample_review_resume.jsonl --stats reports/run_stats.json --samples-dir reports/tier2_samples/test_sample
+- make test and make lint passed.
